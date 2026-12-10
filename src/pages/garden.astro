@@ -1,0 +1,759 @@
+---
+import Base from '../layouts/Base.astro';
+import { artworks } from '../data/art';
+import { notes } from '../data/notes';
+import { postcards } from '../data/postcards';
+import { watercolours } from '../data/watercolours';
+import { socialLinks } from '../data/social';
+import { translations } from '../i18n/translations';
+
+const items = (list: { src: string; caption?: string; alt?: string }[], label: string) =>
+  list.map((a, i) => ({ src: a.src, alt: a.alt ?? a.caption ?? `${label} ${i + 1}`, caption: a.caption }));
+
+const about = Object.fromEntries(
+  (['en', 'no'] as const).map((l) => [
+    l,
+    {
+      title: translations[l]['nav.about'],
+      paragraphs: ['bio.p1', 'bio.p2', 'bio.p3'].map((k) => translations[l][k].replace(/ id="[^"]*"/g, '')),
+    },
+  ]),
+);
+
+const data = {
+  email: socialLinks.find((l) => l.label === 'Email')?.url ?? '/',
+  postcards,
+  notes,
+  about: { ...about },
+  galleries: {
+    art: { title: 'Ceramics', cloth: 'terracotta', empty: 'Nothing made yet…', items: items(artworks, 'Artwork') },
+    watercolours: { title: 'Watercolours', cloth: 'teal', empty: 'Nothing painted yet…', items: items(watercolours, 'Watercolour') },
+  },
+};
+const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Photobook' }];
+---
+
+<Base title="Garden" description="A little digital garden">
+  <h1 class="sr-only">Garden</h1>
+  <canvas id="c" width="960" height="600" role="img" aria-label="A little digital garden">
+    An illustrated garden with a yellow house, a shed, a glasshouse and winding paths, with the season, weather and light matching the current time in Tromsø.
+  </canvas>
+
+  <dialog id="postcards" aria-modal="true" aria-labelledby="pc-title">
+    <header>
+      <h2 id="pc-title">Postcards</h2>
+      <button type="button" class="x" aria-label="Close">&times;</button>
+    </header>
+    <p class="empty" hidden>No postcards yet. Check back soon.</p>
+    <div class="pile"></div>
+    <div class="pcnav">
+      <button type="button" class="nav prev" aria-label="Previous postcard">&#8592;</button>
+      <span class="count" aria-live="polite"></span>
+      <button type="button" class="nav next" aria-label="Next postcard">&#8594;</button>
+    </div>
+  </dialog>
+
+  {books.map(({ id, title }) => (
+    <dialog id={id} aria-modal="true" aria-labelledby={`${id}-title`}>
+      <h2 id={`${id}-title`} class="sr-only">{title}</h2>
+      <button type="button" class="x nb-x" aria-label="Close">&times;</button>
+      {id === 'photobook' && (
+        <button type="button" class="cover" aria-label="Open the book">
+          <span class="t"></span>
+          <span class="hint">open</span>
+        </button>
+      )}
+      <div class="book" hidden={id === 'photobook'}>
+        <div class="page left">
+          <div class="body"></div>
+          <button type="button" class="turn l" tabindex="-1" aria-hidden="true"></button>
+          <button type="button" class="turn r" tabindex="-1" aria-hidden="true"></button>
+        </div>
+        <div class="page right">
+          <div class="body"></div>
+          <button type="button" class="turn r" tabindex="-1" aria-hidden="true"></button>
+        </div>
+      </div>
+      <div class="nbnav" hidden={id === 'photobook'}>
+        <button type="button" class="nav prev" aria-label="Previous page">&#8592;</button>
+        <span class="count" aria-live="polite"></span>
+        <button type="button" class="nav next" aria-label="Next page">&#8594;</button>
+      </div>
+    </dialog>
+  ))}
+
+  <dialog id="paper" aria-modal="true" aria-labelledby="paper-title">
+    <div class="sheetwrap">
+      <div class="sheet">
+        <button type="button" class="x" aria-label="Close">&times;</button>
+        <h3 id="paper-title"></h3>
+        <div class="text"></div>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="application/json" id="garden-data" set:html={JSON.stringify(data)} />
+</Base>
+
+<script>
+  import '../scripts/garden.js';
+</script>
+
+<style>
+  .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  canvas {
+    display: block;
+    width: min(96vw, 1120px);
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+    border-radius: 10px;
+    background: #000;
+    touch-action: manipulation;
+  }
+
+  dialog {
+    margin: auto;
+    width: min(92vw, 560px);
+    max-height: 90vh;
+    padding: 1rem;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--surface);
+    color: var(--text);
+    overflow: auto;
+  }
+
+  dialog::backdrop {
+    background: rgba(0, 0, 0, 0.55);
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+
+  button {
+    font: inherit;
+    cursor: pointer;
+    color: var(--text);
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: 9999px;
+    min-width: 2.25rem;
+    height: 2.25rem;
+  }
+
+  button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .stage {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .stage[hidden],
+  .empty[hidden] {
+    display: none;
+  }
+
+  .empty {
+    padding: 2rem 1rem;
+    text-align: center;
+    font-family: var(--font-serif);
+    font-style: italic;
+    color: var(--text-muted);
+  }
+
+  .count {
+    margin-top: 0.25rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .pile :global(.card) {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+    transform-style: preserve-3d;
+  }
+
+  .pile :global(.card:focus-visible) {
+    outline: 2px solid var(--accent);
+    outline-offset: 4px;
+  }
+
+  .pile :global(.face) {
+    grid-area: 1 / 1;
+    box-sizing: border-box;
+    backface-visibility: hidden;
+    border: 7px solid #fbf3dc;
+    border-radius: 3px;
+    background: #fbf3dc;
+  }
+
+  .pile :global(.front) {
+    background-size: cover;
+    background-position: center;
+  }
+
+  .pile :global(.back) {
+    transform: rotateY(180deg);
+    display: grid;
+    grid-template-columns: 1.4fr 1fr;
+    gap: 0.75rem;
+    padding: 0.6rem 0.4rem;
+    color: #4b3a38;
+    font-family: 'Bradley Hand', 'Segoe Script', 'Snell Roundhand', 'Comic Sans MS', cursive;
+    background: repeating-linear-gradient(transparent 0 22px, rgba(120, 100, 80, 0.18) 22px 23px), #f8efd8;
+  }
+
+  .pile :global(.msg) {
+    font-size: 0.95rem;
+    line-height: 23px;
+    overflow: hidden;
+    border-right: 1px solid rgba(120, 100, 80, 0.35);
+    padding-right: 0.6rem;
+  }
+
+  .pile :global(.side) {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    gap: 0.1rem;
+    font-size: 0.85rem;
+  }
+
+  .pile :global(.stamp) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: 2.6rem;
+    height: 3.1rem;
+    display: grid;
+    place-items: center;
+    font-size: 1.4rem;
+    color: #fff;
+    background: #d9573f;
+    border: 2px dashed #fbf3dc;
+    outline: 1px solid #d9573f;
+    transform: rotate(3deg);
+  }
+
+  .pile :global(.mark) {
+    position: absolute;
+    top: 0.5rem;
+    right: 1.8rem;
+    width: 3rem;
+    height: 3rem;
+    border: 2px solid rgba(60, 60, 110, 0.5);
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 4px rgba(60, 60, 110, 0.12);
+  }
+
+  .pile :global(.where) {
+    font-weight: bold;
+  }
+
+  #postcards {
+    width: min(94vw, 560px);
+    padding: 1rem 1.2rem 1.2rem;
+    border-color: #4a3220;
+    background:
+      repeating-linear-gradient(90deg, transparent 0 62px, rgba(0, 0, 0, 0.22) 62px 64px),
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.04) 0 2px, rgba(0, 0, 0, 0.05) 2px 5px),
+      #7a5636;
+    color: #f6ead2;
+  }
+
+  #postcards .x,
+  #postcards .pcnav button {
+    color: #f6ead2;
+    border-color: rgba(246, 234, 210, 0.45);
+  }
+
+  #postcards .empty,
+  #postcards .count {
+    color: #f6ead2;
+  }
+
+  .pile {
+    position: relative;
+    width: min(100%, 440px);
+    aspect-ratio: 3 / 2;
+    margin: 1.4rem auto 1.6rem;
+  }
+
+  .pile[hidden],
+  .pcnav[hidden] {
+    display: none;
+  }
+
+  .pile :global(.pc) {
+    position: absolute;
+    inset: 0;
+    filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.4));
+  }
+
+  .pile :global(.pc[inert]) {
+    pointer-events: none;
+  }
+
+  .pcnav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .pcnav .count {
+    margin: 0;
+  }
+
+  .pile :global(.card.flipped) {
+    transform: rotateY(180deg);
+  }
+
+  .book {
+    position: relative;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 4px;
+    box-shadow: 0 0 0 2px #3b2417, 0 4px 10px rgba(0, 0, 0, 0.5);
+  }
+
+  .page {
+    position: relative;
+    min-height: 340px;
+    color: #3b2e2a;
+    background:
+      repeating-linear-gradient(transparent 0 25px, rgba(110, 140, 185, 0.35) 25px 26px) 0 14px / 100% 100% no-repeat local,
+      #fbf4e0;
+    font-family: 'Bradley Hand', 'Segoe Script', 'Snell Roundhand', 'Comic Sans MS', cursive;
+  }
+
+  .page.left {
+    border-radius: 4px 0 0 4px;
+    box-shadow: inset -22px 0 18px -14px rgba(60, 40, 20, 0.45), inset 6px 0 6px -4px rgba(255, 255, 255, 0.6);
+  }
+
+  .page.right {
+    border-radius: 0 4px 4px 0;
+    box-shadow: inset 22px 0 18px -14px rgba(60, 40, 20, 0.45), inset -6px 0 6px -4px rgba(255, 255, 255, 0.6);
+  }
+
+  .page .body {
+    padding: 14px 1.6rem 1rem;
+    line-height: 26px;
+    font-size: 1.05rem;
+    overflow-wrap: anywhere;
+  }
+
+  .page .body :global(h3) {
+    font-size: 1.3rem;
+    line-height: 26px;
+    margin: 0;
+  }
+
+  .page .body :global(small) {
+    display: block;
+    opacity: 0.65;
+  }
+
+  .page .body :global(img.snap) {
+    max-width: 100%;
+    max-height: 110px;
+    margin-top: 0.4rem;
+    border: 4px solid #fff;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.3);
+    transform: rotate(-1.5deg);
+  }
+
+  .turn {
+    all: unset;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 14%;
+    cursor: pointer;
+  }
+
+  .turn.l {
+    left: 0;
+  }
+
+  .turn.r {
+    right: 0;
+  }
+
+  .page.left .turn.r,
+  .page.right .turn.l {
+    display: none;
+  }
+
+  .turn:hover {
+    background: linear-gradient(to right, rgba(60, 40, 20, 0.1), transparent);
+  }
+
+  .turn.r:hover {
+    background: linear-gradient(to left, rgba(60, 40, 20, 0.1), transparent);
+  }
+
+  #notebook .nb-x,
+  #photobook .nb-x {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.6rem;
+    z-index: 2;
+    color: #f3e3c8;
+    border-color: rgba(243, 227, 200, 0.4);
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  #photobook {
+    --cloth: #c2693f;
+    width: min(94vw, 780px);
+    padding: 2.3rem 1.1rem 1.1rem 2rem;
+    border: 0;
+    background:
+      repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.07) 0 1px, transparent 1px 3px),
+      repeating-linear-gradient(90deg, rgba(0, 0, 0, 0.07) 0 1px, transparent 1px 3px),
+      var(--cloth);
+    box-shadow: inset 0 0 0 3px rgba(255, 235, 200, 0.25), 0 10px 30px rgba(0, 0, 0, 0.5);
+    border-radius: 6px 10px 10px 6px;
+  }
+
+  #photobook[data-cloth='teal'] {
+    --cloth: #3f8a86;
+  }
+
+  #photobook::before {
+    content: '';
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 22px;
+    background: linear-gradient(90deg, rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.08) 55%, rgba(255, 255, 255, 0.15) 80%, transparent);
+  }
+
+  #photobook .nbnav button {
+    color: #fdf3df;
+    border-color: rgba(253, 243, 223, 0.5);
+  }
+
+  #photobook .nbnav .count {
+    color: #fdf3df;
+  }
+
+  #photobook .page {
+    background: #efe4cc;
+  }
+
+  #photobook .page .body {
+    padding: 22px 1.2rem 1rem;
+    line-height: 1.3;
+  }
+
+  .cover {
+    all: unset;
+    box-sizing: border-box;
+    display: grid;
+    place-content: center;
+    gap: 0.6rem;
+    width: 100%;
+    min-height: 360px;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: inset 0 0 0 10px transparent, inset 0 0 0 11px rgba(255, 235, 190, 0.55);
+    color: #fdf0d6;
+  }
+
+  .cover[hidden] {
+    display: none;
+  }
+
+  .cover:focus-visible {
+    outline: 2px solid #fff;
+    outline-offset: -6px;
+  }
+
+  .cover .t {
+    font-family: var(--font-serif);
+    font-size: clamp(2rem, 7vw, 3.2rem);
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.35), 0 -1px 0 rgba(0, 0, 0, 0.45);
+  }
+
+  .cover .hint {
+    font-size: 0.75rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    opacity: 0.75;
+  }
+
+  .book[hidden],
+  .nbnav[hidden] {
+    display: none;
+  }
+
+  .page :global(.print) {
+    position: relative;
+    width: fit-content;
+    max-width: 92%;
+    margin: 10px auto 0;
+    padding: 9px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+    transform: rotate(-1.2deg);
+  }
+
+  .page.right :global(.print) {
+    transform: rotate(1.2deg);
+  }
+
+  .page :global(.print)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(135deg, #5b4636 50%, transparent 50%) 0 0 / 15px 15px no-repeat,
+      linear-gradient(225deg, #5b4636 50%, transparent 50%) 100% 0 / 15px 15px no-repeat,
+      linear-gradient(45deg, #5b4636 50%, transparent 50%) 0 100% / 15px 15px no-repeat,
+      linear-gradient(315deg, #5b4636 50%, transparent 50%) 100% 100% / 15px 15px no-repeat;
+  }
+
+  .page :global(.print)::after {
+    content: '';
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    width: 72px;
+    height: 20px;
+    margin-left: -36px;
+    transform: rotate(-3deg);
+    background: repeating-linear-gradient(45deg, rgba(255, 205, 90, 0.8) 0 6px, rgba(255, 236, 170, 0.8) 6px 12px);
+  }
+
+  #photobook[data-cloth='teal'] .page :global(.print)::after {
+    background: repeating-linear-gradient(45deg, rgba(120, 200, 190, 0.8) 0 6px, rgba(200, 240, 230, 0.8) 6px 12px);
+  }
+
+  .page :global(.photo) {
+    display: block;
+    max-width: 100%;
+    max-height: 200px;
+  }
+
+  .page :global(div.photo) {
+    width: 240px;
+    aspect-ratio: 4 / 3;
+  }
+
+  .page :global(.cap) {
+    margin: 0.7rem 0 0;
+    text-align: center;
+    font-size: 1.1rem;
+    line-height: 1.2;
+  }
+
+  #paper {
+    width: min(92vw, 560px);
+    max-height: 90vh;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    overflow: auto;
+    color: #3b2e2a;
+  }
+
+  .sheetwrap {
+    position: relative;
+    padding: 24px 12px 14px;
+    transform: rotate(-0.8deg);
+    filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
+  }
+
+  .sheetwrap::before {
+    content: '';
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 96px;
+    height: 28px;
+    margin-left: -48px;
+    z-index: 2;
+    transform: rotate(-2deg);
+    background: repeating-linear-gradient(45deg, rgba(255, 205, 90, 0.8) 0 7px, rgba(255, 236, 170, 0.8) 7px 14px);
+  }
+
+  .sheet {
+    position: relative;
+    padding: 2.6rem 1.8rem 1.8rem;
+    background: repeating-linear-gradient(transparent 0 27px, rgba(110, 140, 185, 0.28) 27px 28px) 0 12px local, #fbf4e0;
+    -webkit-mask: radial-gradient(circle 5px at 10px 0, transparent 98%, #000) 0 0 / 20px 100% repeat-x;
+    mask: radial-gradient(circle 5px at 10px 0, transparent 98%, #000) 0 0 / 20px 100% repeat-x;
+  }
+
+  .sheet .x {
+    position: absolute;
+    top: 1.1rem;
+    right: 0.8rem;
+    color: #3b2e2a;
+    border-color: rgba(59, 46, 42, 0.35);
+  }
+
+  .sheet h3 {
+    margin: 0 0 14px;
+    font-family: 'Bradley Hand', 'Segoe Script', 'Snell Roundhand', 'Comic Sans MS', cursive;
+    font-size: 1.9rem;
+    line-height: 1.1;
+    text-transform: capitalize;
+  }
+
+  .sheet .text :global(p) {
+    margin: 0 0 28px;
+    font-family: var(--font-serif);
+    font-size: 1rem;
+    line-height: 28px;
+  }
+
+  .sheet .text :global(a) {
+    color: #8a4a2a;
+  }
+
+  #notebook {
+    width: min(94vw, 780px);
+    padding: 2.3rem 1.1rem 1.1rem;
+    border-color: #3b2417;
+    background: radial-gradient(circle at 30% 20%, #7a5238, #5b3a29 70%);
+    box-shadow: inset 0 0 0 3px #8a5c3c, inset 0 0 0 5px rgba(0, 0, 0, 0.25);
+  }
+
+  #notebook .nb-x {
+    position: absolute;
+    top: 0.35rem;
+    right: 0.6rem;
+    z-index: 2;
+    color: #f3e3c8;
+    border-color: rgba(243, 227, 200, 0.4);
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  .nbnav {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1rem;
+    margin-top: 0.7rem;
+  }
+
+  .nbnav button {
+    color: #f3e3c8;
+    border-color: rgba(243, 227, 200, 0.45);
+  }
+
+  .nbnav button:disabled {
+    opacity: 0.35;
+    cursor: default;
+  }
+
+  .nbnav .count {
+    color: #f3e3c8;
+    margin: 0;
+  }
+
+  @media (max-width: 599px) {
+    .book {
+      grid-template-columns: 1fr;
+    }
+
+    .page.right {
+      display: none;
+    }
+
+    .page.left {
+      border-radius: 4px;
+      box-shadow: inset 0 0 14px rgba(60, 40, 20, 0.3);
+    }
+
+    .page.left .turn.r {
+      display: block;
+    }
+
+    .page .body {
+      padding-inline: 1.2rem;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pile :global(.card) {
+      transform: none !important;
+    }
+
+    .pile :global(.back) {
+      transform: none;
+      display: none;
+    }
+
+    .pile :global(.card.flipped .front) {
+      display: none;
+    }
+
+    .pile :global(.card.flipped .back) {
+      display: grid;
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .pile :global(.pc) {
+      transition: transform 0.35s ease, opacity 0.35s;
+    }
+
+    .pile :global(.card) {
+      transition: transform 0.5s;
+    }
+
+    .book.turned {
+      animation: turn 0.25s ease-out;
+    }
+
+    @keyframes turn {
+      from {
+        opacity: 0.4;
+        transform: translateX(8px);
+      }
+    }
+
+    dialog[open] {
+      animation: pop 0.18s ease-out;
+    }
+
+    @keyframes pop {
+      from {
+        opacity: 0;
+        transform: scale(0.96);
+      }
+    }
+  }
+</style>
