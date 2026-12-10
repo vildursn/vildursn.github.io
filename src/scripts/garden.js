@@ -278,11 +278,11 @@ function blueberry(x,y,s){
 // Plants are drawn into small cached sprites that are refreshed every few frames (their sway moves well under a pixel
 // in that time), and skipped when outside the camera view on small screens.
 let spriteGen=0,visRect=null;
-function plantSprite(px,py,dr){
-  const SW=140,SH=130,id=Math.round(px*7+py),ox0=px-70,oy0=py-110;let cv=null,cx=null,last=0,gen=-1,k=1,ox=0,oy=0;
+function plantSprite(px,py,dr,SW=140,SH=130,ax=70,ay=110){
+  const id=Math.round(px*7+py),ox0=px-ax,oy0=py-ay;let cv=null,cx=null,last=0,gen=-1,k=1,ox=0,oy=0;
   return()=>{
     if(visRect&&(ox0+SW<visRect[0]||ox0>visRect[2]||oy0+SH<visRect[1]||oy0>visRect[3]))return;
-    const every=LV?6:3;
+    const every=LV?6:4;
     if(!cv||gen!==spriteGen||k!==KRES){k=KRES;gen=spriteGen;cv=document.createElement('canvas');cv.width=Math.ceil(SW*k);cv.height=Math.ceil(SH*k);cx=cv.getContext('2d');ox=Math.floor(ox0*k)/k;oy=Math.floor(oy0*k)/k;last=T-every-(id%every);}
     if(T-last>=every){last=T;const sg=g;g=cx;cx.setTransform(k,0,0,k,-ox*k,-oy*k);cx.clearRect(ox,oy,SW+2,SH+2);dr();g=sg;}
     g.drawImage(cv,ox,oy,cv.width/k,cv.height/k);
@@ -324,6 +324,9 @@ function tree(x,y,s,S,k=0){
   if(season==='spring')for(let i=0;i<22;i++){const a=r()*6.28,d=r()*46*s;ell(x+Math.cos(a)*d+sw,y-84*s+Math.sin(a)*d*.8,2.8+r()*1.6,2.3+r()*1.2,'#f7b6cf',false,r()*3);}
   if(season==='summer')for(let i=0;i<5;i++)ell(x+(r()-.5)*70*s+sw,y-80*s+(r()-.3)*40*s,4.6+r()*.8,4+r()*.8,'#ff6b5e',false,r()*3);
 }
+
+const TREESP={};
+function cachedTree(x,y,s,S,k){const id=season+k;return(TREESP[id]||(TREESP[id]=plantSprite(x,y,()=>tree(x,y,s,S,k),210,210,105,185)))();}
 
 // ---------- landmarks ----------
 function mailbox(x,y,S){
@@ -1041,7 +1044,7 @@ function draw(){
   if(built!==season){populate(S);built=season;}
   g.drawImage(cache[season],0,0,W,H);
   const things=[
-    [160,()=>house(250,160,S)],[108,()=>tree(590,122,.9,S,2)],[392,()=>tree(72,392,1.15,S,3)],[515,()=>tree(95,525,1.1,S,4)],[285,()=>tree(872,285,1.05,S,5)],
+    [160,()=>house(250,160,S)],[108,()=>cachedTree(590,122,.9,S,2)],[392,()=>cachedTree(72,392,1.15,S,3)],[515,()=>cachedTree(95,525,1.1,S,4)],[285,()=>cachedTree(872,285,1.05,S,5)],
     [178,()=>shed(480,178,S)],[398,()=>clothesline(S)],
     [212,()=>table(182,212,S)],[230,()=>chair(132,230,S)],[478,()=>easel(762,478,S)],
     [490,()=>glasshouse(210,478,S)],[484,()=>gardenLamp(312,484)],[505,()=>mailbox(590,505,S)],    [490,()=>{if(season==='autumn'){leafPile(420,420,S);leafPile(880,370,S);pumpkin(650,430);pumpkin(672,438,.8);}}],
