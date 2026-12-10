@@ -935,55 +935,34 @@ function mapWeather(w){
   if(c<=1&&w.cloud<30&&light.e>8)return'sun';
   return'none';
 }
-// weather director: a slow random walk over the states below, biased toward the live Tromso weather.
-// Each state lasts 1.5-5 min (the first change comes after 1-3 min); clear is the resting point between kinds of precipitation.
-const WT={
-  winter:{none:{snow:3,fog:1.5,sun:1},snow:{none:3,fog:1},fog:{none:3,snow:1},sun:{none:1}},
-  spring:{none:{sun:3,rain:2,fog:1,petals:2,snow:.4},sun:{none:3,petals:1},rain:{none:3,fog:1},fog:{none:3,rain:1},petals:{none:2,sun:2},snow:{none:3,rain:.5}},
-  summer:{none:{sun:4,rain:1.5,petals:1},sun:{none:3,petals:1},rain:{none:4},petals:{none:2,sun:2}},
-  autumn:{none:{rain:3,fog:2,sun:2,petals:2},rain:{none:3,fog:1},fog:{none:3,rain:1},sun:{none:3,petals:1},petals:{none:3,sun:1,rain:1}},
-};
-const WSPEED=Math.max(1,Math.min(200,+Q.get('weatherspeed')||1)); // test only: speeds the director up
-const allowedNow=st=>st==='none'||(WT[season].none[st]&&(st!=='sun'||light.e>5));
-const norm=st=>allowedNow(st)?st:season==='winter'&&st==='rain'&&allowedNow('snow')?'snow':'none';
-let liveState='none',wclock=0,wuntil=0,wlast=performance.now(),wready=false;
-function nextWeather(){
-  const row=WT[season][weather]||WT[season].none,c=Object.entries(row).filter(([k])=>allowedNow(k));
-  const w=c.map(([k,v])=>v*(k===liveState?2.5:1));let r=Math.random()*w.reduce((a,b)=>a+b,0),pick='none';
-  for(let i=0;i<c.length;i++){if((r-=w[i])<=0){pick=c[i][0];break;}}
-  weather=pick;wuntil=wclock+90+Math.random()*210;
-}
+// Weather follows the live Tromso weather: the target state is the mapped live data and the shown state crossfades to it (~15 s).
+const REFRESH=Math.max(2,+Q.get('weatherrefresh')||900)*1000; // test only: shortens the 15 min refetch and cache lifetime
+const KEY='garden-weather',okW=w=>w&&['code','cloud','precip','snowfall','wind'].every(k=>Number.isFinite(w[k]));
+let wlast=performance.now(),wready=false;
 function directWeather(){
   const now=performance.now(),dt=Math.min(.1,(now-wlast)/1000);wlast=now;
-  if(!wready)return;
-  if(!REDUCED&&!QW){wclock+=dt*WSPEED;if(wclock>=wuntil||!allowedNow(weather))nextWeather();}
-  const rate=dt*WSPEED/15;
+  weather=REDUCED?'none':QW||mapWeather(liveWeather);
+  if(!wready){for(const k in W8)W8[k]=k===weather?1:0;wready=true;}
+  const rate=dt/15;
   for(const k in W8){const d=(k===weather?1:0)-W8[k];W8[k]+=Math.max(-rate,Math.min(rate,d));}
-  if(WSPEED>1)c.dataset.weather=weather;
-}
-function applyWeather(){
-  liveState=norm(mapWeather(liveWeather));
-  if(wready)return;
-  weather=REDUCED?'none':QW||liveState;wclock=0;wuntil=60+Math.random()*120;wready=true;
-  for(const k in W8)W8[k]=k===weather?1:0;
+  if(Q.has('weatherrefresh'))c.dataset.weather=weather;
 }
 async function fetchWeather(){
-  const KEY='garden-weather';
-  const ok=w=>w&&['code','cloud','precip','snowfall','wind'].every(k=>Number.isFinite(w[k]));
   try{
-    let c=null;try{c=JSON.parse(localStorage.getItem(KEY));}catch(e){}
-    const age=Date.now()-(c&&c.t);
-    if(ok(c&&c.w)&&Number.isFinite(age)&&age>=0&&age<15*60e3){liveWeather=c.w;return;}
+    const c0=JSON.parse(localStorage.getItem(KEY)),age=Date.now()-(c0&&c0.t);
+    if(okW(c0&&c0.w)){liveWeather=c0.w;if(Number.isFinite(age)&&age>=0&&age<REFRESH)return;}
+  }catch(e){}
+  try{
     const r=await fetch('https://api.open-meteo.com/v1/forecast?latitude='+LAT+'&longitude='+LON+'&current=weather_code,cloud_cover,precipitation,snowfall,wind_speed_10m&timezone='+TZ);
     if(!r.ok)return;
     const j=(await r.json()).current;
     const w={code:j.weather_code,cloud:j.cloud_cover/100,precip:j.precipitation,snowfall:j.snowfall,wind:j.wind_speed_10m};
-    if(!ok(w))return;
+    if(!okW(w))return;
     liveWeather=w;
     localStorage.setItem(KEY,JSON.stringify({t:Date.now(),w}));
   }catch(e){}
 }
-const tick=async()=>{if(!QW)await fetchWeather();applyWeather();};
+const tick=()=>{if(!QW)fetchWeather();};
 
 // day/night wash over the finished frame, then lamps and windows glow on top
 function daylight(){
@@ -1181,8 +1160,7 @@ MQ.addEventListener('change',layoutView);addEventListener('resize',layoutView);l
 
 season=QS||(QD?SEASON_OF(QD[1]):SEASON_OF(osloNow().mo));
 updateLight();
-tick().then(()=>{reset();});
-setInterval(tick,15*60e3);
-setTimeout(applyWeather,3000);
+tick();
+setInterval(tick,REFRESH);
 reset();
 loop();
