@@ -103,6 +103,7 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     An illustrated garden with a yellow house, a shed, a glasshouse and winding paths, with the season, weather and light matching the current time in Tromsø.
   </canvas>
   </div>
+  <p class="qnote" hidden><span class="qm"></span> <button type="button">use full quality</button></p>
 
   <dialog id="postcards" aria-modal="true" aria-labelledby="pc-title">
     <header>
@@ -172,6 +173,25 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+
+  .qnote {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .qnote button {
+    all: unset;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .qnote button:hover,
+  .qnote button:focus-visible {
+    color: var(--accent);
   }
 
   .view.mob {
