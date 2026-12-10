@@ -980,17 +980,20 @@ function daylight(){
   if(gold>.01){g.fillStyle='rgba(255,150,60,'+(.15*gold).toFixed(3)+')';g.fillRect(0,0,W,H);
     g.save();g.globalCompositeOperation='multiply';g.fillStyle='rgba(255,190,130,'+(.35*gold).toFixed(3)+')';g.fillRect(0,0,W,H);g.restore();}
   if(dark>.01){g.save();g.globalCompositeOperation='multiply';
-    const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,mixRgb([255,255,255],[112,126,182],dark));gr.addColorStop(1,mixRgb([255,255,255],[126,138,192],dark));
-    g.fillStyle=gr;g.fillRect(0,0,W,H);g.restore();}
-  if(dark>.15){
-    const a=Math.min(1,(dark-.15)/.6),fl=REDUCED?1:1+.06*Math.sin(T/15);
-    g.save();g.globalCompositeOperation='screen';
-    const glow=(x,y,r,col)=>{const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,col.replace('A',(.6*a).toFixed(3)));gr.addColorStop(1,col.replace('A','0'));g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);};
-    glow(290,98,70*fl,'rgba(255,205,110,A)');
-    glow(182,86,52,'rgba(255,210,130,A)');glow(318,86,52,'rgba(255,210,130,A)');
-    glow(210,440,105,'rgba(255,225,150,A)');glow(210,470,70,'rgba(255,200,120,A)');
+    const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,mixRgb([255,255,255],[160,166,220],dark));gr.addColorStop(1,mixRgb([255,255,255],[178,176,226],dark));
+    g.fillStyle=gr;g.fillRect(0,0,W,H);
+    g.globalCompositeOperation='screen';g.fillStyle='rgba(110,106,180,'+(.06*dark).toFixed(3)+')';g.fillRect(0,0,W,H);g.restore();}
+  if(dark>.12){
+    const a=Math.min(1,(dark-.12)/.5),fl=REDUCED?1:1+.03*Math.sin(T/15);
+    g.save();
+    const pool=(x,y,rx,ry,k)=>{g.globalAlpha=k*a*fl;g.drawImage(warmSprite,x-rx,y-ry,rx*2,ry*2);};
+    pool(250,176,140,50,.3);pool(182,150,90,40,.2);pool(318,150,90,40,.2);
+    pool(210,500,130,44,.25);
+    pool(290,98,70,70,.5);pool(182,86,90,90,.5);pool(318,86,90,90,.5);
+    pool(210,430,140,110,.5);pool(210,450,70,60,.3);
     g.restore();}
 }
+const warmSprite=(()=>{const o=document.createElement('canvas');o.width=o.height=128;const x=o.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,185,100,.7)');gr.addColorStop(.4,'rgba(255,170,90,.4)');gr.addColorStop(.75,'rgba(255,160,90,.12)');gr.addColorStop(1,'rgba(255,160,90,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return o;})();
 const mixRgb=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
 
 // ---------- landmarks: hover, proximity, click/tap/Enter open a book, paper, postcards or a link ----------
