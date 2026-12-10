@@ -310,7 +310,7 @@ function tree(x,y,s,S,k=0){
   const sw=sway(x,3)*s;shadow(x+12*s,y+3,48*s,12*s);
   F(()=>{g.moveTo(x-9*s,y+4);g.quadraticCurveTo(x-6*s,y-30*s,x-10*s,y-60*s);g.lineTo(x+10*s,y-60*s);g.quadraticCurveTo(x+6*s,y-30*s,x+9*s,y+4);},'#8a6244',false);ell(x-3*s,y-34*s,2*s,26*s,'rgba(255,255,255,.14)');
   const D=memo('t'+season+k+','+x+','+y,()=>{const q=rng(Math.round(x*7+y*13)+k*131),side=q()<.5?-1:1,lf=S.leaf;
-    const main=[[0,-96,36],[-30,-70,30],[30,-72,31],[0,-64,30],[-16,-112,24],[18,-110,24]].map(([dx,dy,rd],i)=>{const f=dx*side>0?1.12:dx*side<0?.88:1;return{dx:dx+(q()-.5)*9+side*3,dy:dy+(q()-.5)*9,rx:rd*f*(.95+q()*.2),ry:rd*f*(.82+q()*.2),rot:(q()-.5)*.7,P:blobPts(q,13,.9,1.18),lo:lt(lf[i%3],.28),hi:dk(lf[i%3],.22)};});
+    const main=[[0,-96,36],[-30,-70,30],[30,-72,31],[0,-64,30],[-16,-112,24],[18,-110,24]].map(([dx,dy,rd],i)=>{const f=dx*side>0?1.12:dx*side<0?.88:1;return{dx:dx+(q()-.5)*9+side*3,dy:dy+(q()-.5)*9,rx:rd*f*(.95+q()*.2),ry:rd*f*(.82+q()*.2),rot:(q()-.5)*.7,P:blobPts(q,13,.9,1.18),lo:lt(lf[i%3],.28),hi:dk(lf[i%3],.22)};}).sort((a,b)=>b.dy-a.dy);
     const bumps=[];for(let i=0;i<12;i++){const a=(i+q()*.8)/12*6.283,up=Math.sin(a)<0,f=.84+q()*.2+(Math.cos(a)*side>0?.1:-.03),c=lf[Math.floor(q()*3)],rd=(7+q()*8)*(Math.cos(a)*side>0?1.15:.95);
       bumps.push({dx:Math.cos(a)*40*f,dy:-86+Math.sin(a)*37*f,rx:rd*1.1,ry:rd*.9,rot:q()*3,up,P:blobPts(q,9,.85,1.15,.12),col:up?lt(c,.16):dk(c,.18)});}
     const under=[];for(let i=0;i<5;i++)under.push({dx:-34+i*15+(q()-.5)*10+side*4,dy:-44+q()*8,rx:12+q()*7,ry:7+q()*4,P:blobPts(q,9,.85,1.15,.1),col:dk(lf[2],.38)});
