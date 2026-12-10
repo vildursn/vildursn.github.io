@@ -5,26 +5,89 @@ import { notes } from '../data/notes';
 import { postcards } from '../data/postcards';
 import { watercolours } from '../data/watercolours';
 import { socialLinks } from '../data/social';
+import { publications } from '../data/publications';
+import { projects } from '../data/projects';
+import { talks } from '../data/talks';
+import { podcasts } from '../data/podcasts';
 import { translations } from '../i18n/translations';
 
 const items = (list: { src: string; caption?: string; alt?: string }[], label: string) =>
   list.map((a, i) => ({ src: a.src, alt: a.alt ?? a.caption ?? `${label} ${i + 1}`, caption: a.caption }));
 
-const about = Object.fromEntries(
-  (['en', 'no'] as const).map((l) => [
-    l,
-    {
-      title: translations[l]['nav.about'],
-      paragraphs: ['bio.p1', 'bio.p2', 'bio.p3'].map((k) => translations[l][k].replace(/ id="[^"]*"/g, '')),
-    },
-  ]),
+const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const ext = (url: string, label: string) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
+const entry = (title: string, meta: string) => `<div class="entry"><p class="et">${title}</p>${meta ? `<p class="em">${meta}</p>` : ''}</div>`;
+const scholarUrl = socialLinks.find((l) => l.label === 'Google Scholar')?.url;
+const emailAddr = socialLinks.find((l) => l.url.startsWith('mailto:'))?.url.replace('mailto:', '');
+const addr = (copy?: string[]) =>
+  `<p class="mail"><span class="addr">${esc(emailAddr ?? '')}</span>${copy ? ` <button type="button" class="copy" data-label="${copy[0]}" data-done="${copy[1]}">${copy[0]}</button>` : ''}</p>`;
+const shown = (u: string) => {
+  const x = new URL(u);
+  return (x.host + x.pathname).replace(/\/$/, '');
+};
+
+// The same sources and translations as the about, research and outreach pages.
+const papers = Object.fromEntries(
+  (['en', 'no'] as const).map((l) => {
+    const t = translations[l];
+    const years = [...new Set(publications.map((p) => p.year))].sort((a, b) => b - a);
+    const research =
+      `<h4>${esc(t['research.publications'])}</h4>` +
+      years
+        .map(
+          (y) =>
+            `<h5>${y}</h5>` +
+            publications
+              .filter((p) => p.year === y)
+              .map((p) => entry(p.url ? ext(p.url, p.title) : esc(p.title), `${esc(p.authors.join(', '))} · ${esc(p.venue)}`))
+              .join(''),
+        )
+        .join('') +
+      (scholarUrl ? `<p class="note">${esc(t['research.scholar-prefix'])} ${ext(scholarUrl, 'Google Scholar')}.</p>` : '') +
+      `<h4>${esc(t['research.projects'])}</h4>` +
+      projects.map((p) => entry(ext(p.url, p.name), esc(p.description))).join('');
+    const outreach =
+      ['outreach.cta.p1', 'outreach.cta.p2', 'outreach.cta.p3'].map((k) => `<p>${esc(t[k])}</p>`).join('') +
+      (emailAddr ? addr() : '') +
+      `<h4>${esc(t['outreach.talks'])}</h4>` +
+      [...talks]
+        .sort((a, b) => b.year - a.year)
+        .map((k) =>
+          entry(
+            esc(k.event),
+            `${esc(k.location)} · ${k.month ? esc(k.month) + ' ' : ''}${k.year}` +
+              (k.slides ? ` · ${ext(k.slides, t['outreach.slides'])}` : '') +
+              (k.recording ? ` · ${ext(k.recording, t['outreach.recording'])}` : ''),
+          ),
+        )
+        .join('') +
+      `<h4>${esc(t['outreach.podcasts'])}</h4>` +
+      podcasts
+        .map((p) => entry(p.link ? ext(p.link, p.show) : esc(p.show), `${esc(p.description)} · ${p.month ? esc(p.month) + ' ' : ''}${p.year}`))
+        .join('');
+    const contact =
+      (emailAddr ? addr(l === 'no' ? ['Kopier', 'Kopiert'] : ['Copy', 'Copied']) : '') +
+      socialLinks
+        .filter((x) => !x.url.startsWith('mailto:'))
+        .map((x) => entry(ext(x.url, x.label), esc(shown(x.url))))
+        .join('');
+    const about = ['bio.p1', 'bio.p2', 'bio.p3'].map((k) => `<p>${t[k].replace(/ id="[^"]*"/g, '')}</p>`).join('');
+    return [
+      l,
+      {
+        about: { title: t['nav.about'], html: about },
+        research: { title: t['research.title'], html: research },
+        outreach: { title: t['outreach.title'], html: outreach },
+        contact: { title: l === 'no' ? 'Kontakt' : 'Contact', html: contact },
+      },
+    ];
+  }),
 );
 
 const data = {
-  email: socialLinks.find((l) => l.label === 'Email')?.url ?? '/',
   postcards,
   notes,
-  about: { ...about },
+  papers,
   galleries: {
     art: { title: 'Ceramics', cloth: 'terracotta', empty: 'Nothing made yet…', items: items(artworks, 'Artwork') },
     watercolours: { title: 'Watercolours', cloth: 'teal', empty: 'Nothing painted yet…', items: items(watercolours, 'Watercolour') },
@@ -585,12 +648,30 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     background: transparent;
     overflow: auto;
     color: #3b2e2a;
+    --paper: #fbf4e0;
+    --tape-a: rgba(255, 205, 90, 0.8);
+    --tape-b: rgba(255, 236, 170, 0.8);
+    --tilt: -0.8deg;
+  }
+
+  #paper[data-kind='research'] {
+    --paper: #f3f6ea;
+    --tape-a: rgba(120, 190, 170, 0.8);
+    --tape-b: rgba(200, 236, 222, 0.8);
+    --tilt: 0.7deg;
+  }
+
+  #paper[data-kind='outreach'] {
+    --paper: #fdf0e2;
+    --tape-a: rgba(236, 140, 130, 0.8);
+    --tape-b: rgba(252, 210, 200, 0.8);
+    --tilt: -1.2deg;
   }
 
   .sheetwrap {
     position: relative;
     padding: 24px 12px 14px;
-    transform: rotate(-0.8deg);
+    transform: rotate(var(--tilt));
     filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.45));
   }
 
@@ -604,13 +685,13 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     margin-left: -48px;
     z-index: 2;
     transform: rotate(-2deg);
-    background: repeating-linear-gradient(45deg, rgba(255, 205, 90, 0.8) 0 7px, rgba(255, 236, 170, 0.8) 7px 14px);
+    background: repeating-linear-gradient(45deg, var(--tape-a) 0 7px, var(--tape-b) 7px 14px);
   }
 
   .sheet {
     position: relative;
     padding: 2.6rem 1.8rem 1.8rem;
-    background: repeating-linear-gradient(transparent 0 27px, rgba(110, 140, 185, 0.28) 27px 28px) 0 12px local, #fbf4e0;
+    background: repeating-linear-gradient(transparent 0 27px, rgba(110, 140, 185, 0.28) 27px 28px) 0 12px local, var(--paper);
     -webkit-mask: radial-gradient(circle 5px at 10px 0, transparent 98%, #000) 0 0 / 20px 100% repeat-x;
     mask: radial-gradient(circle 5px at 10px 0, transparent 98%, #000) 0 0 / 20px 100% repeat-x;
   }
@@ -636,6 +717,66 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     font-family: var(--font-serif);
     font-size: 1rem;
     line-height: 28px;
+  }
+
+  .sheet .text :global(h4) {
+    margin: 28px 0 14px;
+    font-family: 'Bradley Hand', 'Segoe Script', 'Snell Roundhand', 'Comic Sans MS', cursive;
+    font-size: 1.4rem;
+    line-height: 28px;
+    font-weight: normal;
+  }
+
+  .sheet .text :global(h5) {
+    margin: 14px 0 8px;
+    font-family: var(--font-serif);
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    opacity: 0.6;
+  }
+
+  .sheet .text :global(.entry) {
+    margin-bottom: 12px;
+  }
+
+  .sheet .text :global(.entry p) {
+    margin: 0;
+    font-size: 0.98rem;
+    line-height: 1.35;
+  }
+
+  .sheet .text :global(.entry .em) {
+    font-size: 0.85rem;
+    opacity: 0.72;
+  }
+
+  .sheet .text :global(.mail) {
+    margin: 0 0 14px;
+    font-size: 1.15rem;
+  }
+
+  .sheet .text :global(.addr) {
+    user-select: all;
+  }
+
+  .sheet .text :global(.copy) {
+    margin-left: 0.6rem;
+    padding: 0 0.7rem;
+    height: 1.7rem;
+    min-width: 0;
+    font: inherit;
+    font-size: 0.8rem;
+    cursor: pointer;
+    color: #3b2e2a;
+    background: transparent;
+    border: 1px solid rgba(59, 46, 42, 0.4);
+    border-radius: 9999px;
+  }
+
+  .sheet .text :global(.note) {
+    margin-top: 12px;
+    font-size: 0.9rem;
+    line-height: 1.4;
   }
 
   .sheet .text :global(a) {

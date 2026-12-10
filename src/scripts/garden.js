@@ -1002,8 +1002,8 @@ const LM=[
   {id:'glass',r:[120,336,300,490],s:[210,326],gallery:'art'},
   {id:'paint',r:[722,420,800,484],s:[762,412],gallery:'watercolours'},
   {id:'mail',r:[560,410,645,510],s:[590,402],gallery:'postcards'},
-  {id:'research',...board(475,1,'/research')},{id:'outreach',...board(497,-1,'/outreach')},
-  {id:'about',...board(519,1,'/'),paper:'about'},{id:'contact',...board(541,-1,DATA.email)},
+  {id:'research',...board(475,1),paper:'research'},{id:'outreach',...board(497,-1),paper:'outreach'},
+  {id:'about',...board(519,1,'/'),paper:'about'},{id:'contact',...board(541,-1),paper:'contact'},
 ];
 const lmDist=(l,x,y)=>Math.hypot(Math.max(l.r[0]-x,0,x-l.r[2]),Math.max(l.r[1]-y,0,y-l.r[3]));
 function nearest(d){let best=null,bd=d;for(const l of LM){const k=lmDist(l,me.x,me.y);if(k<bd){bd=k;best=l;}}return best;}
@@ -1125,9 +1125,12 @@ function openPhotobook(id){const b=DATA.galleries[id];pbD.dataset.cloth=b.cloth;
   photobook.load(b.items,b.empty);pbCover.hidden=false;pbBook.hidden=pbNav.hidden=true;openDlg(pbD);}
 // note paper
 const ppD=document.getElementById('paper');
-function openPaper(id){const lang=document.documentElement.lang==='no'?'no':'en',a=DATA[id][lang];
-  ppD.querySelector('h3').textContent=a.title;ppD.querySelector('.text').innerHTML=a.paragraphs.map(t=>'<p>'+t+'</p>').join('');openDlg(ppD);}
+function openPaper(id){const lang=document.documentElement.lang==='no'?'no':'en',a=DATA.papers[lang][id];
+  ppD.dataset.kind=id;ppD.querySelector('h3').textContent=a.title;ppD.querySelector('.text').innerHTML=a.html;ppD.scrollTop=0;openDlg(ppD);}
 wireDlg(ppD,()=>{},()=>{},'.sheetwrap');
+ppD.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;const a=ppD.querySelector('.addr');
+  const done=()=>{b.textContent=b.dataset.done;setTimeout(()=>{b.textContent=b.dataset.label;},1500);};
+  navigator.clipboard.writeText(a.textContent).then(done,()=>{getSelection().selectAllChildren(a);done();});});
 function openGallery(id){if(id==='postcards')openPostcards();else if(id==='notes')openNotebook();else openPhotobook(id);}
 
 season=QS||(QD?SEASON_OF(QD[1]):SEASON_OF(osloNow().mo));
