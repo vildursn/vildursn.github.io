@@ -98,9 +98,12 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
 
 <Base title="Garden" description="A little digital garden">
   <h1 class="sr-only">Garden</h1>
+  <div class="view">
   <canvas id="c" width="960" height="600" role="img" aria-label="A little digital garden">
     An illustrated garden with a yellow house, a shed, a glasshouse and winding paths, with the season, weather and light matching the current time in Tromsø.
   </canvas>
+  </div>
+  <p class="qnote" hidden><span class="qm"></span> <button type="button">use full quality</button></p>
 
   <dialog id="postcards" aria-modal="true" aria-labelledby="pc-title">
     <header>
@@ -160,6 +163,7 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
 
 <script>
   import '../scripts/garden.js';
+  if (import.meta.env.DEV) import('../scripts/garden-devpanel.js');
 </script>
 
 <style>
@@ -170,6 +174,41 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+
+  .qnote {
+    margin: 0.5rem 0 0;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-align: center;
+  }
+
+  .qnote button {
+    all: unset;
+    cursor: pointer;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  .qnote button:hover,
+  .qnote button:focus-visible {
+    color: var(--accent);
+  }
+
+  .view.mob {
+    position: relative;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100vw;
+    overflow: hidden;
+  }
+
+  .view.mob canvas {
+    position: absolute;
+    left: 0;
+    top: 0;
+    border-radius: 0;
+    will-change: transform;
   }
 
   canvas {
@@ -822,6 +861,52 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
   .nbnav .count {
     color: #f3e3c8;
     margin: 0;
+  }
+
+  @media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+    .x,
+    .nav {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    .sheet .text :global(.copy) {
+      min-width: 44px;
+      height: 44px;
+    }
+
+    #notebook,
+    #photobook {
+      padding-top: 3.2rem;
+    }
+
+    #notebook .nb-x,
+    #photobook .nb-x {
+      top: 0.4rem;
+    }
+  }
+
+  @media (max-height: 500px) {
+    .page {
+      min-height: 200px;
+    }
+
+    .page :global(.photo) {
+      max-height: 130px;
+    }
+
+    .page :global(div.photo) {
+      width: 170px;
+    }
+
+    .cover {
+      min-height: 200px;
+    }
+
+    .pile {
+      width: min(100%, 270px);
+      margin: 0.6rem auto 0.8rem;
+    }
   }
 
   @media (max-width: 599px) {
