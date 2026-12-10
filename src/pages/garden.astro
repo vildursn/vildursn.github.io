@@ -160,6 +160,7 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
 
 <script>
   import '../scripts/garden.js';
+  if (import.meta.env.DEV) import('../scripts/garden-devpanel.js');
 </script>
 
 <style>
