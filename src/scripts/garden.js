@@ -709,42 +709,66 @@ const me={x:480,y:445,dir:1,step:0,face:'down'};
 const PX=h=>'rgb('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',')+')';
 const SWEATER=['#fbf3dc','#f2705a','#fbf3dc','#2fa39a','#fbf3dc','#f2c23e','#fbf3dc','#f59ac0'].map(PX);
 const AV={hair:PX('#7a4a2e'),hairD:PX('#52301d'),hairL:PX('#8f5a38'),skin:PX('#f9bf95'),skinD:PX('#d8885c'),ink:PX('#2a2833'),pants:PX('#1f4d2e'),cuff:PX('#2fa39a'),collar:PX('#f2705a'),shoe:PX('#2b2a33'),mouth:PX('#ab633b'),tie:PX('#1f7f78')};
+// autumn outfit: chunky knitted sweater (ribs, cable, ribbed hem/cuffs, roll neck) and a striped wool scarf
+const KN={wool:PX('#e3a834'),rib:PX('#b4781c'),hi:PX('#f6d476'),band:PX('#c88f28'),rust:PX('#c9512b'),rustD:PX('#9a3a1d'),cream:PX('#fbf3dc')};
+function knitLines(bx,w,y0,y1,col,lw,step=3){g.beginPath();for(let lx=bx+step*.5+1;lx<bx+w-1;lx+=step){g.moveTo(lx,y0);g.lineTo(lx,y1);}g.strokeStyle=col;g.lineWidth=lw;g.lineCap='round';g.stroke();}
+function knitCable(cx,y0,y1){g.beginPath();for(const m of[1,-1]){g.moveTo(cx+m*1.7,y0);for(let yy=y0,k=1;yy<y1;yy+=3.4,k++)g.lineTo(cx+(k%2?-m:m)*1.7,yy+3.4);}g.strokeStyle=KN.hi;g.lineWidth=1.3;g.lineJoin='round';g.lineCap='round';g.stroke();}
+function knitTorso(bx,Y,w,r,cable){
+  rr(bx+w/2-7,Y-43.5,14,6,2.5,KN.band,false);
+  rr(bx-.5,Y-37.5,w+1,21.5,r,KN.wool,false);
+  knitLines(bx,w,Y-34,Y-21,KN.rib,.9);
+  if(cable)knitCable(bx+w/2,Y-35,Y-21);
+  rr(bx-.5,Y-20.5,w+1,4.6,2,KN.band,false);knitLines(bx,w,Y-19.6,Y-17.2,KN.rib,1,2.4);
+}
+function knitArm(ax,Y,swing,w){
+  rr(ax-w/2-.8,Y-33.5+swing,w+1.6,15.5,3.4,KN.wool,false);knitLines(ax-w/2-.8,w+1.6,Y-30+swing,Y-22+swing,KN.rib,.9,2.7);
+  rr(ax-w/2-1.1,Y-20.3+swing,w+2.2,3.8,1.7,KN.band,false);knitLines(ax-w/2-1.1,w+2.2,Y-19.4+swing,Y-17.6+swing,KN.rib,.9,2.2);
+}
+function scarfBand(bx,Y,w){rr(bx,Y-42,w,7.5,3.6,KN.rust,false);rr(bx+1,Y-37.4,w-2,2.2,1.1,KN.rustD,false);line(bx+2,Y-39.6,bx+w-2,Y-39.6,KN.cream,1.1);}
+function scarfTail(ax,bx,Y,len,o){
+  F(()=>{g.moveTo(ax,Y-38);g.lineTo(bx,Y-38);g.lineTo(bx+o+.6,Y-38+len);g.lineTo(ax+o-.4,Y-38+len);g.closePath();},KN.rust,false);
+  const t=(len-3.5)/len;line(ax+o*t,Y-41.5+len,bx+o*t+.4,Y-41.5+len,KN.cream,1.2);line(ax+o-.2,Y-38.6+len,bx+o+.4,Y-38.6+len,KN.rustD,1.6);
+}
+const windK=()=>1+Math.min(liveWeather.wind,40)/25;
 function player(){
-  const mv=me.step>0,ph=me.step/4,bob=mv?Math.abs(Math.sin(ph))*3:0,sw=mv?Math.sin(ph):0,x=me.x,Y=me.y-bob,y=me.y,f=me.face,s=me.dir,A=AV,side=f==='side',back=f==='up';
+  const mv=me.step>0,ph=me.step/4,bob=mv?Math.abs(Math.sin(ph))*3:0,sw=mv?Math.sin(ph):0,x=me.x,Y=me.y-bob,y=me.y,f=me.face,s=me.dir,A=AV,side=f==='side',back=f==='up',au=season==='autumn',wk=au?windK():0;
   shadow(x,y+2,15,5);
   const stripes=(bx,by,w,h,r)=>{g.save();g.beginPath();g.roundRect(bx,by,w,h,r);g.clip();for(let k=0,yy=Y-37;yy<by+h;k++,yy+=3){if(yy+3<=by)continue;g.fillStyle=SWEATER[k%8];g.fillRect(bx,yy,w,3);}g.restore();};
   const pony=(bx,by,tx,ty)=>{F(()=>{g.moveTo(bx-4,by);g.quadraticCurveTo(bx-5+(tx-bx)*.5,(by+ty)/2,tx,ty);g.quadraticCurveTo(bx+5+(tx-bx)*.5,(by+ty)/2,bx+4,by);g.closePath();},A.hair,false);
     line(bx,by+3,(bx+tx)/2+(tx-bx)*.1,(by+ty)/2,A.hairD,1.5);rr(bx-4.2,by-1.6,8.4,3.2,1.6,A.tie,false);};
-  const arm=(ax,swing,w=6)=>{stripes(ax-w/2,Y-33+swing,w,15,3);rr(ax-w/2-.5,Y-20+swing,w+1,3.4,1.5,A.cuff,false);circ(ax,Y-14+swing,3.1,A.skin);};
+  const arm=(ax,swing,w=6)=>{if(au){knitArm(ax,Y,swing,w);circ(ax,Y-14+swing,3.1,A.skin);return;}stripes(ax-w/2,Y-33+swing,w,15,3);rr(ax-w/2-.5,Y-20+swing,w+1,3.4,1.5,A.cuff,false);circ(ax,Y-14+swing,3.1,A.skin);};
   // legs: alternate lift, and a stride in profile
   [-1,1].forEach(k=>{const lift=mv?Math.max(0,Math.sin(ph+(k>0?Math.PI:0)))*3:0,lx=side?x-1+k*sw*5:x+k*4.5;
     rr(lx-3.5,Y-18,7,y-2-lift-(Y-18),3,A.pants,false);ell(lx+(side?s*1.5:0),y-2-lift,4.6,2.6,A.shoe);});
   if(side){
     pony(x-s*10,Y-62,x-s*20-sw*s*3,Y-30);                                    // ponytail behind, swinging
+    if(au)scarfTail(x-s*10.5,x-s*5,Y,15,-s*(2+(mv?3:0)+sw*1.2+sway(x,1.4)*wk));
     arm(x-s*sw*4,sw*1.5,6);
-    stripes(x-7,Y-37,14,21,6);rr(x-7,Y-20,14,3,1.5,A.cuff,false);
+    if(au)knitTorso(x-7,Y,14,6,true);else{stripes(x-7,Y-37,14,21,6);rr(x-7,Y-20,14,3,1.5,A.cuff,false);}
     circ(x+s,Y-56,13,A.skin);
     ell(x-s*4,Y-59,12,12.5,A.hair);ell(x+s*3,Y-66,10,5.5,A.hair);ell(x+s*5,Y-62.5,8,3.2,A.hair);
-    rr(x+s*1-3,Y-43,6,4,2,A.collar,false);
+    if(au)scarfBand(x-8,Y,16);else rr(x+s*1-3,Y-43,6,4,2,A.collar,false);
     circ(x+s*8,Y-52,1.8,A.ink);circ(x+s*8.6,Y-52.7,.6,'#fff');ell(x+s*5,Y-46,3,2.1,'rgba(244,132,92,.7)');line(x+s*8,Y-44,x+s*11,Y-44.5,A.mouth,1.4);
     arm(x+s*sw*4,-sw*1.5,6);
   }else if(back){
     arm(x-13.5,sw*1.5);arm(x+13.5,-sw*1.5);
-    stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
+    if(au){knitTorso(x-10,Y,20,7,true);scarfTail(x+3.5,x+9,Y,15,2+sw*.8+sway(x,1.6)*wk);}else{stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);}
     ell(x,Y-57,14.5,14,A.hair);ell(x,Y-66,8,3,A.hairL);
     [-8,-3,3,8].forEach(o=>line(x+o,Y-66,x+o*.9,Y-50,A.hairD,1.3));
+    if(au)scarfBand(x-10.5,Y,21);
     pony(x,Y-63,x+sw*2.5,Y-27);
   }else{
     ell(x+12,Y-44,4.4,10,A.hair);                                            // ponytail peeking behind the shoulder
     arm(x-13.5,sw*1.5);arm(x+13.5,-sw*1.5);
-    stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
-    F(()=>{g.moveTo(x-5,Y-38);g.lineTo(x,Y-33);g.lineTo(x+5,Y-38);g.closePath();},A.skin,false);rr(x-6,Y-39,12,2.5,1.2,A.collar,false);
+    if(au)knitTorso(x-10,Y,20,7,true);else{stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
+    F(()=>{g.moveTo(x-5,Y-38);g.lineTo(x,Y-33);g.lineTo(x+5,Y-38);g.closePath();},A.skin,false);rr(x-6,Y-39,12,2.5,1.2,A.collar,false);}
     circ(x,Y-55,13.5,A.skin);
     ell(x,Y-63,15,9.5,A.hair);[-9,-3,3,9].forEach((o,i)=>ell(x+o,Y-60+(i%2)*1.2,5,4,A.hair));ell(x,Y-69,7,2.2,A.hairL);
     ell(x-14.5,Y-51,3,11,A.hair);ell(x+14.5,Y-51,3,11,A.hair);
     ell(x+5,Y-73,5,3.6,A.hair);rr(x+1.2,Y-71.4,7.6,2.6,1.3,A.tie,false);                  // top of the ponytail and its tie
     [-1,1].forEach(k=>{circ(x+k*5.2,Y-51,1.9,A.ink);circ(x+k*5.2+.6,Y-51.7,.6,'#fff');ell(x+k*9.5,Y-46,3.1,2.2,'rgba(244,132,92,.7)');});
     line(x-2,Y-45,x+2,Y-45,A.mouth,1.4);
+    if(au){scarfBand(x-10,Y,20);scarfTail(x-8.2,x-2.8,Y,15,sw*1.2+sway(x,1)*wk*.8);circ(x-5,Y-36.5,3.4,KN.rust);}
   }
 }
 
