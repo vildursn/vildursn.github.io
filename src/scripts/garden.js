@@ -481,7 +481,7 @@ function house(x,yb,S){
   potPlant(x-52,yb+6,10,16,S.pot[2],1,S,0);potPlant(x+54,yb+6,9,14,S.pot[3],2,S,2);
   for(let i=0;i<9;i++){const vy=yb-6-i*17,vx=x-hw+6+Math.sin(i*1.3)*5;leaf(vx,vy,16,6,(i%2?1:-1)*1.1,S.leaf[i%3],snow());}
   for(let i=0;i<5;i++){const vy=yb-10-i*20,vx=x+hw-7+Math.sin(i*1.7)*4;leaf(vx,vy,14,5,(i%2?1:-1)*1.1,S.leaf[(i+1)%3],snow());}
-  rr(x+38,yb-78,3,10,1,'#5d4a3a',false);rr(x+34,yb-70,12,17,3,'#fff3b0',false);rr(x+34,yb-72,12,4,2,'#5d4a3a',false);g.fillStyle=`rgba(255,235,150,${.2+.06*Math.sin(T/15)})`;g.beginPath();g.arc(x+40,yb-62,26,0,7);g.fill();
+  rr(x+38,yb-78,3,10,1,'#5d4a3a',false);rr(x+34,yb-70,12,17,3,'#fff3b0',false);rr(x+34,yb-72,12,4,2,'#5d4a3a',false);g.fillStyle=`rgba(255,235,150,${(.2+.06*Math.sin(T/15))*LT.house.dim})`;g.beginPath();g.arc(x+40,yb-62,26,0,7);g.fill();
 }
 // ---------- little cafe table with notebook + coffee, and a chair ----------
 function table(x,y,S){
@@ -1196,15 +1196,16 @@ function daylight(){
     const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,mixRgb([255,255,255],[160,166,220],dark));gr.addColorStop(1,mixRgb([255,255,255],[178,176,226],dark));
     g.fillStyle=gr;g.fillRect(0,0,W,H);
     g.globalCompositeOperation='screen';g.fillStyle='rgba(110,106,180,'+(.06*dark).toFixed(3)+')';g.fillRect(0,0,W,H);g.restore();}
-  if(dark>.12){
-    const a=Math.min(1,(dark-.12)/.5),fl=REDUCED?1:1+.03*Math.sin(TS/15);
+  const hs=LT.house,ls=LT.lamp,a=autoGlow();
+  if(a>0||hs.cur>.01||ls.cur>.01){
+    const fl=REDUCED?1:1+.03*Math.sin(TS/15);
     g.save();
-    const pool=(x,y,rx,ry,k)=>{g.globalAlpha=k*a*fl;g.drawImage(warmSprite,x-rx,y-ry,rx*2,ry*2);};
-    pool(250,176,140,50,.3);pool(182,150,90,40,.2);pool(318,150,90,40,.2);
+    const pool=(x,y,rx,ry,k,L)=>{const q=L?L.cur:a,z=L?L.sz:1;if(q<.01)return;g.globalAlpha=k*q*fl;g.drawImage(warmSprite,x-rx*z,y-ry*z,rx*2*z,ry*2*z);};
+    pool(250,176,140,50,.3,hs);pool(182,150,90,40,.2,hs);pool(318,150,90,40,.2,hs);
     pool(210,500,130,44,.25);
-    pool(290,98,70,70,.5);pool(182,86,90,90,.5);pool(318,86,90,90,.5);
+    pool(290,98,70,70,.5,hs);pool(182,86,90,90,.5,hs);pool(318,86,90,90,.5,hs);
     pool(210,430,140,110,.14);pool(210,496,120,36,.14);
-    pool(305,490,130,42,.6);pool(280,445,100,80,.5);pool(312,426,110,110,.6);pool(312,426,30,30,.6);
+    pool(305,490,130,42,.6,ls);pool(280,445,100,80,.5,ls);pool(312,426,110,110,.6,ls);pool(312,426,30,30,.6,ls);
     g.restore();}
   g.save();pumpGlow();g.restore();
 }
@@ -1355,12 +1356,26 @@ function addPump(p){PUMPS.push(p);
 function pumpGlow(){for(let i=0;i<PUMPS.length;i++){const p=PUMPS[i];if(p.f<.01)continue;
   const R=(30+14*light.dark)*p.s,fl=REDUCED?1:1+.06*Math.sin(TS/7+p.x);g.globalAlpha=Math.min(1,p.f*(.25+.6*light.dark)*fl);g.drawImage(warmSprite,p.x-R,p.y-10*p.s-R*.8,R*2,R*1.6);
   g.globalAlpha=p.f*(.35+.65*light.dark);pumpFace(p.x,p.y,p.s,'#ffe27a');}}
+// lights: click flips the house or the garden lamp between on and off; auto (follows the dark) again when that matches the darkness
+const LT={house:{mode:0,cur:-1,sz:1,dim:1},lamp:{mode:0,cur:-1,sz:1,dim:1}};
+const autoGlow=()=>light.dark>.12?Math.min(1,(light.dark-.12)/.5):0;
+function lightTick(L,dt){
+  const aA=autoGlow(),tg=L.mode===2?0:L.mode===1?.6+.4*aA:aA,tz=L.mode===1?.62+.38*aA:1,td=L.mode===2?0:1;
+  if(L.cur<0){L.cur=tg;L.sz=tz;L.dim=td;return;}
+  const k=1-Math.exp(-dt/.13);L.cur+=(tg-L.cur)*k;L.sz+=(tz-L.sz)*k;L.dim+=(td-L.dim)*k;
+  if(Math.abs(tg-L.cur)+Math.abs(td-L.dim)+Math.abs(tz-L.sz)>.004)ixBusy(100);else{L.cur=tg;L.sz=tz;L.dim=td;}
+}
+function lightToggle(L){const on=L.mode===1||(L.mode===0&&L.cur>.3),aA=autoGlow(),m=on?2:1;L.mode=(m===1&&aA>.5)||(m===2&&aA<.1)?0:m;ixBusy(700);}
+ixAdd({id:'lights',tier:9,afford:false,bounds:()=>null,update:(now,dt)=>{lightTick(LT.house,dt);lightTick(LT.lamp,dt);}});
+[[154,60,210,124],[290,60,346,124]].forEach(r=>ixAdd({id:'house-window',tier:2,r,spark:[(r[0]+r[2])/2,r[1]-2],onClick:()=>lightToggle(LT.house)}));
+ixAdd({id:'house-lantern',tier:2,r:[278,80,302,112],el:true,spark:[290,76],onClick:()=>lightToggle(LT.house)});
+ixAdd({id:'garden-lamp',tier:1,r:[298,402,326,450],el:true,spark:[312,398],onClick:()=>lightToggle(LT.lamp)});
 // snowman: click cycles the scarf colour
 const SCARF=[['#e85d4a','#c9453a','#f2cc5a'],['#2fa39a','#237f78','#f6e08a'],['#e8b13e','#c58f24','#fbf3dc'],['#f08cb4','#d06a94','#fff1b8'],['#8c6bd8','#6c4cb8','#f2cc5a']];
 const snm={i:0,t0:-1e9};
 ixAdd({id:'snowman',tier:1,r:[584,164,676,294],el:true,enabled:()=>season==='winter',spark:[630,152],
   onClick(){snm.i=(snm.i+1)%SCARF.length;snm.t0=NOW;ixBusy(1400);}});
-if(import.meta.env?.DEV)window.__ix={IX,FXP,snm,ixAt,get NOW(){return NOW;}};
+if(import.meta.env?.DEV)window.__ix={IX,FXP,snm,LT,PUMPS,ixAt,get NOW(){return NOW;}};
 // ---------- dialogs: photobooks (art), notebook, postcards, note paper ----------
 if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be previewed
   DATA.notes=[
