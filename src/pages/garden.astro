@@ -10,6 +10,9 @@ import { projects } from '../data/projects';
 import { talks } from '../data/talks';
 import { podcasts } from '../data/podcasts';
 import { translations } from '../i18n/translations';
+import { galleryReady } from '../data/gallery';
+
+await galleryReady();
 
 const items = (list: { src: string; caption?: string; alt?: string }[], label: string) =>
   list.map((a, i) => ({ src: a.src, alt: a.alt ?? a.caption ?? `${label} ${i + 1}`, caption: a.caption }));
