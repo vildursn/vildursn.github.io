@@ -1350,15 +1350,15 @@ function treeReg(k,x,y,s){
 }
 function treeShake(t,k){
   t.t0=NOW;t.on=true;t.dir=Math.random()<.5?-1:1;ixBusy(1500);
-  const wint=season==='winter',n=fxN(wint?8:16),col=season==='autumn'?AUTUMN_LEAF:SEASONS[season].leaf;
+  const wint=season==='winter',n=fxN(wint?10:24),col=season==='autumn'?AUTUMN_LEAF:SEASONS[season].leaf;
   for(let i=0;i<n;i++){
     const px=t.x+(Math.random()-.5)*84*t.s,py=t.y-(88+(Math.random()-.5)*56)*t.s,gy=t.y+Math.random()*18-2,dl=Math.random()*.7;
     if(wint){
       fxSpawn('snow',px,py,(Math.random()-.5)*18,0,3.5,{gv:150,gy,sw:4,w:3.4+Math.random()*3,h:3+Math.random()*2.4,vr:(Math.random()-.5)*3,dl,fz:6});
       const ft=Math.sqrt(2*Math.max(1,gy-py)/150);
       for(let j=0;j<2;j++)fxSpawn('snow',px,gy-2,(j?1:-1)*(18+Math.random()*22),-40,.5,{gv:230,w:2+Math.random(),h:1.8,dl:dl+ft});
-    }else if(season==='spring')fxSpawn('petal',px,py,(Math.random()-.5)*26,0,4,{gv:26,gy,sw:20,w:3,h:2,col:'#f7b6cf',vr:(Math.random()-.5)*5,dl,fz:26});
-    else fxSpawn('leaf',px,py,(Math.random()-.5)*26,0,4,{gv:30,gy,sw:20,w:5,h:2.7,col:col[i%col.length],vr:(Math.random()-.5)*5,dl,fz:26});
+    }else if(season==='spring')fxSpawn('petal',px,py,(Math.random()-.5)*26,0,4,{gv:26,gy,sw:20,w:4,h:2.8,col:'#f7b6cf',vr:(Math.random()-.5)*5,dl,fz:26});
+    else fxSpawn('leaf',px,py,(Math.random()-.5)*26,0,4,{gv:30,gy,sw:20,w:6.5,h:3.4,col:col[i%col.length],vr:(Math.random()-.5)*5,dl,fz:26});
   }
   if(sq.st==='off'&&Math.random()<1/3&&squirrelOK(t)){
     sq.st='wait';sq.k=k;sq.t0=NOW+650;sq.e=0;sq.mode=Math.random()<.65?0:1;sq.side=Math.random()<.5?-1:1;sq.dur=4000+Math.random()*2000;
@@ -1374,9 +1374,9 @@ function shakeAng(k,x,y,s){
   treeReg(k,x,y,s);
   const t=TRS[k];if(!t.on)return null;
   const el=(NOW-t.t0)/1000;
-  if(el>1.3){t.on=false;return null;}
+  if(el>1.7){t.on=false;return null;}
   ixBusy(120);
-  return t.dir*(REDUCED?.018:.05)*Math.sin(el*27)*Math.exp(-3.3*el);
+  return t.dir*(REDUCED?.03:.085)*Math.sin(el*27)*Math.exp(-2.6*el);
 }
 ixAdd({id:'squirrel',tier:1,bounds:()=>sq.hit?[sq.ox-11*sq.s,sq.oy-38*sq.s,sq.ox+11*sq.s,sq.oy-4*sq.s]:null,el:true,
   update(now){
