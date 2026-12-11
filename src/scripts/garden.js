@@ -128,27 +128,8 @@ function winterGround(S){
     for(let j=0;j<3;j++){const gx=x+(r()-.5)*rx*1.2,gy=y+ry*.3;g.strokeStyle=S.tuft;g.lineWidth=2;g.lineCap='round';[-3,0,3].forEach(o=>{g.beginPath();g.moveTo(gx+o,gy);g.lineTo(gx+o*2.2,gy-7-r()*5);g.stroke();});}
     p++;}
 }
-// spring: half-melted patches of old snow, wet dark rim, grass poking through, puddles and snowdrops
-function springMelt(S){
-  const r=rng(91);let placed=0,n=0;MELT.length=0;
-  while(placed<8&&n++<1500){const rx=40+r()*32,ry=rx*.5,x=90+r()*780,y=130+r()*400;if(!free(x,y,rx*.7))continue;
-    const sd=Math.round(r()*999);MELT.push([x,y,rx*.9]);
-    g.globalAlpha=.5;g.fillStyle=dk(S.grass,.4);g.beginPath();blobPath(x,y+2,rx+8,ry+6,rng(sd));g.fill();g.globalAlpha=1;
-    g.fillStyle='#bfd2e4';g.beginPath();blobPath(x,y+3,rx,ry,rng(sd));g.fill();
-    g.fillStyle='#f4f8fb';g.beginPath();blobPath(x,y,rx*.96,ry*.92,rng(sd));g.fill();
-    // grass showing through holes
-    for(let j=0;j<4+Math.floor(r()*3);j++){const hx=x+(r()-.5)*rx*1.1,hy=y+(r()-.5)*ry*.9,hw=3+r()*7,hh=2+r()*3;
-      g.fillStyle=dk(S.grass,.3);g.beginPath();g.ellipse(hx,hy+1,hw+1.5,hh+1.5,0,0,7);g.fill();g.fillStyle=dk(S.grass,.05);g.beginPath();g.ellipse(hx,hy,hw,hh,0,0,7);g.fill();
-      g.strokeStyle=S.tuft;g.lineWidth=1.6;[-2,1].forEach(o=>{g.beginPath();g.moveTo(hx+o,hy);g.lineTo(hx+o*2,hy-5);g.stroke();});}
-    // puddle on one side
-    if(r()>.3){const px=x+(r()>.5?1:-1)*rx*.9,py=y+ry*.6;ell(px,py,13+r()*5,5,S.water);ell(px-3,py-1.5,6,1.8,'rgba(255,255,255,.7)');}
-    // crumbs of snow around
-    for(let j=0;j<7;j++){const a=r()*6.28;ell(x+Math.cos(a)*(rx+6+r()*10),y+Math.sin(a)*(ry+4+r()*8),2+r()*3,1.4+r()*1.4,'#f4f8fb');}
-    // snowdrops nearby
-    for(let j=0;j<4;j++){const sx=x+(r()-.5)*rx*2.4,sy=y+ry+6+r()*14;if(!free(sx,sy,6))continue;
-      line(sx,sy,sx+1,sy-12,'#5f9a50',1.8);leaf(sx,sy,10,2.4,-.35,'#6aad5a');leaf(sx,sy,9,2.2,.4,'#5f9a50');line(sx+1,sy-12,sx+3,sy-15,'#5f9a50',1.5);ell(sx+3.5,sy-12,2.6,4,'#fff');circ(sx+3.5,sy-9.5,1,'#8ac17a');}
-    placed++;}
-}
+// spring: half-melted patches of old snow (generated and drawn by the scenery section)
+function springMelt(S){sceneryBakeSpring(S);}
 function buildGround(S){
   const oc=document.createElement('canvas');oc.width=W*KRES;oc.height=H*KRES;g=oc.getContext('2d');g.scale(KRES,KRES);
   g.fillStyle=S.grass;g.fillRect(0,0,W,H);
@@ -1047,6 +1028,7 @@ function draw(){
   if(!cache[season])cache[season]=buildGround(S);
   if(built!==season){populate(S);built=season;}
   g.drawImage(cache[season],0,0,W,H);
+  if(season==='spring')meltOverlay(S);
   ixTick(NOW);
   const things=[
     [160,()=>house(250,160,S)],[108,()=>cachedTree(590,122,.9,S,2)],[392,()=>cachedTree(72,392,1.15,S,3)],[515,()=>cachedTree(95,525,1.1,S,4)],[285,()=>cachedTree(872,285,1.05,S,5)],
@@ -1337,6 +1319,83 @@ const snm={i:0,t0:-1e9};
 ixAdd({id:'snowman',tier:1,r:[584,164,676,294],el:true,enabled:()=>season==='winter',spark:[630,152],
   onClick(){snm.i=(snm.i+1)%SCARF.length;snm.t0=NOW;ixBusy(1400);}});
 if(import.meta.env?.DEV)window.__ix={IX,FXP,snm,ixAt,get NOW(){return NOW;}};
+// ---------- scenery: spring melt, clothesline gust, shed door (state lives for this visit only) ----------
+const smoothStep=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
+const backOut=x=>{x=Math.max(0,Math.min(1,x))-1;return 1+2.7*x*x*x+1.7*x*x;};
+// Spring patches are generated once (same layout as before), drawn into the cached ground at t=0, and when clicked erased from the cache
+// (repainted from springBase, the ground without patches), animated as a live overlay and baked back at t=1 (P.s: 0 snow, 1 melting, 2 melted).
+const PATCH=[];let springBase=null;
+const MELT_MS=()=>REDUCED?700:2000;
+function genPatches(S){
+  const r=rng(91);let n=0;MELT.length=0;PATCH.length=0;
+  while(PATCH.length<8&&n++<1500){const rx=40+r()*32,ry=rx*.5,x=90+r()*780,y=130+r()*400;if(!free(x,y,rx*.7))continue;
+    const sd=Math.round(r()*999),m=[x,y,rx*.9];MELT.push(m);
+    const P={x,y,rx,ry,sd,m,s:0,t0:0,holes:[],crumbs:[],drops:[],pud:null,fl:[]};
+    for(let j=0,nh=4+Math.floor(r()*3);j<nh;j++)P.holes.push({x:x+(r()-.5)*rx*1.1,y:y+(r()-.5)*ry*.9,w:3+r()*7,h:2+r()*3});
+    if(r()>.3){const sg=r()>.5?1:-1;P.pud={x:x+sg*rx*.9,y:y+ry*.6,w:13+r()*5};}
+    for(let j=0;j<7;j++){const a=r()*6.28,dx=Math.cos(a)*(rx+6+r()*10),dy=Math.sin(a)*(ry+4+r()*8);P.crumbs.push({x:x+dx,y:y+dy,w:2+r()*3,h:1.4+r()*1.4});}
+    for(let j=0;j<4;j++){const sx=x+(r()-.5)*rx*2.4,sy=y+ry+6+r()*14;if(!free(sx,sy,6))continue;P.drops.push({x:sx,y:sy});}
+    const q=rng(sd+13);
+    for(let j=0,nf=12+Math.floor(q()*4);j<nf;j++){const fx=x+(q()-.5)*rx*2,fy=y+(q()-.5)*ry*1.7+4;if(dPath(fx,fy)<28||fx<80||fx>880)continue;P.fl.push({x:fx,y:fy,k:Math.floor(q()*5),d:.3+q()*.55,h:10+q()*4});}
+    P.fl.sort((a,b)=>a.y-b.y);
+    P.box=[x-rx-36,y-ry-26,x+rx+36,y+ry+44];
+    ixAdd({id:'melt'+PATCH.length,tier:1,group:'melt',el:true,r:[x-rx-6,y-ry-6,x+rx+6,y+ry+22],spark:[x,y-ry-8],enabled:()=>season==='spring'&&P.s===0,onClick:()=>meltStart(P)});
+    PATCH.push(P);}
+}
+const CROCUS=['#9b6fd6','#f2c23e','#fbf7ff'];
+function drawFlower(f,s){
+  g.save();g.translate(f.x,f.y);g.scale(s*1.3,s*1.3);
+  if(f.k===0){line(0,0,0,-f.h,'#5f9a50',1.8);leaf(0,0,9,2.2,-.4,'#6aad5a');leaf(0,0,8,2,.4,'#5f9a50');line(0,-f.h,2,-f.h-3,'#5f9a50',1.4);ell(2.5,-f.h,2.4,3.8,'#fff');circ(2.5,-f.h+2.4,.9,'#8ac17a');}
+  else if(f.k<4){const col=CROCUS[f.k-1];leaf(0,0,10,1.9,-.28,'#6aad5a');leaf(0,0,9,1.8,.3,'#5f9a50');line(0,0,0,-f.h*.6,'#78b86a',1.6);
+    F(()=>{g.moveTo(-3.2,-f.h*.6);g.quadraticCurveTo(-4.4,-f.h*.6-7,0,-f.h*.6-8.5);g.quadraticCurveTo(4.4,-f.h*.6-7,3.2,-f.h*.6);g.closePath();},col,false);
+    line(0,-f.h*.6-1,0,-f.h*.6-7,f.k===2?'#d9a428':'rgba(255,255,255,.55)',1.1);if(f.k===1)circ(0,-f.h*.6-3,1,'#f2c23e');}
+  else{leaf(0,0,7,2,-.6,'#6aad5a');leaf(0,0,8,2,0,'#7cc576');leaf(0,0,7,2,.6,'#5f9a50');}
+  g.restore();
+}
+// t: 0 = the original half-melted look, 1 = melted with flowers
+function drawPatch(P,S,t){
+  const{x,y,rx,ry,sd}=P,ks=1-smoothStep(t/.85),kr=1-smoothStep(t/.95);
+  if(kr>.01){g.globalAlpha=.5*kr;g.fillStyle=dk(S.grass,.4);g.beginPath();blobPath(x,y+2,(rx+8)*(.4+.6*kr),(ry+6)*(.4+.6*kr),rng(sd));g.fill();g.globalAlpha=1;}
+  if(ks>.01){g.fillStyle='#bfd2e4';g.beginPath();blobPath(x,y+3*ks,rx*ks,ry*ks,rng(sd));g.fill();
+    g.fillStyle='#f4f8fb';g.beginPath();blobPath(x,y,rx*.96*ks,ry*.92*ks,rng(sd));g.fill();}
+  const ha=1-smoothStep((t-.15)/.7),gh=1+1.8*smoothStep(t/.8);
+  if(ha>.01){g.globalAlpha=ha;for(const h of P.holes){const hx=x+(h.x-x)*gh,hy=y+(h.y-y)*gh,hw=h.w*gh,hh=h.h*gh;
+    g.fillStyle=dk(S.grass,.3);g.beginPath();g.ellipse(hx,hy+1,hw+1.5,hh+1.5,0,0,7);g.fill();g.fillStyle=dk(S.grass,.05);g.beginPath();g.ellipse(hx,hy,hw,hh,0,0,7);g.fill();
+    if(t<.3){g.strokeStyle=S.tuft;g.lineWidth=1.6;[-2,1].forEach(o=>{g.beginPath();g.moveTo(hx+o,hy);g.lineTo(hx+o*2,hy-5);g.stroke();});}}g.globalAlpha=1;}
+  if(t>.3){const L=5*smoothStep((t-.3)/.7);g.strokeStyle=S.tuft;g.lineWidth=1.6;g.lineCap='round';for(const h of P.holes)[-2,1].forEach(o=>{g.beginPath();g.moveTo(h.x+o,h.y);g.lineTo(h.x+o*2,h.y-L);g.stroke();});}
+  const u=P.pud?(t<.4?1+.4*t/.4:1.4*(1-(t-.4)/.5)):0;
+  if(u>.02){const p=P.pud;ell(p.x,p.y,p.w*u,5*u,S.water);ell(p.x-3*u,p.y-1.5*u,6*u,1.8*u,'rgba(255,255,255,.7)');}
+  if(ks>.05)for(const q of P.crumbs)ell(x+(q.x-x)*ks,y+(q.y-y)*ks,q.w*ks,q.h*ks,'#f4f8fb');
+  for(const d of P.drops){line(d.x,d.y,d.x+1,d.y-12,'#5f9a50',1.8);leaf(d.x,d.y,10,2.4,-.35,'#6aad5a');leaf(d.x,d.y,9,2.2,.4,'#5f9a50');line(d.x+1,d.y-12,d.x+3,d.y-15,'#5f9a50',1.5);ell(d.x+3.5,d.y-12,2.6,4,'#fff');circ(d.x+3.5,d.y-9.5,1,'#8ac17a');}
+  if(t>.3)for(const f of P.fl){const s=backOut((t-f.d)/.28);if(s>.01)drawFlower(f,s);}
+}
+function sceneryBakeSpring(S){
+  if(!PATCH.length)genPatches(S);
+  const b=document.createElement('canvas');b.width=g.canvas.width;b.height=g.canvas.height;b.getContext('2d').drawImage(g.canvas,0,0);springBase=b;
+  for(const P of PATCH)if(P.s!==1)drawPatch(P,S,P.s===2?1:0);
+}
+// repaint a box of the cached spring ground from the base, then the other patches over it
+function repaintBox(P,S){
+  const cv=cache.spring;if(!cv||!springBase)return;
+  const cx=cv.getContext('2d'),bx=P.box,k=KRES,og=g;
+  cx.save();cx.setTransform(1,0,0,1,0,0);cx.beginPath();cx.rect(bx[0]*k,bx[1]*k,(bx[2]-bx[0])*k,(bx[3]-bx[1])*k);cx.clip();cx.drawImage(springBase,0,0);cx.restore();
+  g=cx;cx.save();cx.beginPath();cx.rect(bx[0],bx[1],bx[2]-bx[0],bx[3]-bx[1]);cx.clip();
+  for(const Q of PATCH)if(Q!==P&&Q.s!==1&&Q.box[0]<bx[2]&&Q.box[2]>bx[0]&&Q.box[1]<bx[3]&&Q.box[3]>bx[1])drawPatch(Q,S,Q.s===2?1:0);
+  cx.restore();g=og;
+}
+function meltStart(P){
+  const S=SEASONS.spring;P.s=1;P.t0=NOW;
+  const i=MELT.indexOf(P.m);if(i>=0)MELT.splice(i,1);
+  repaintBox(P,S);ixBusy(MELT_MS()+200);
+  for(let j=0,n=fxN(6);j<n;j++)fxSpawn('petal',P.x+(Math.random()-.5)*P.rx,P.y+(Math.random()-.5)*P.ry,(Math.random()-.5)*30,-40-Math.random()*30,1.5,{gv:70,col:CROCUS[j%3],w:2.4,h:1.6,vr:3,dl:.4+Math.random()*1.2});
+}
+function meltOverlay(S){
+  for(const P of PATCH){if(P.s!==1)continue;
+    const u=(NOW-P.t0)/MELT_MS();
+    if(u>=1){P.s=2;const og=g,cx=cache.spring&&cache.spring.getContext('2d');if(cx){g=cx;drawPatch(P,S,1);g=og;}drawPatch(P,S,1);continue;}
+    drawPatch(P,S,Math.max(0,u));ixBusy(100);}
+}
+if(import.meta.env?.DEV)window.__scn={PATCH,MELT,get cache(){return cache;}};
 // ---------- dialogs: photobooks (art), notebook, postcards, note paper ----------
 if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be previewed
   DATA.notes=[
