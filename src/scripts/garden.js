@@ -709,40 +709,95 @@ const me={x:480,y:445,dir:1,step:0,face:'down'};
 const PX=h=>'rgb('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',')+')';
 const SWEATER=['#fbf3dc','#f2705a','#fbf3dc','#2fa39a','#fbf3dc','#f2c23e','#fbf3dc','#f59ac0'].map(PX);
 const AV={hair:PX('#7a4a2e'),hairD:PX('#52301d'),hairL:PX('#8f5a38'),skin:PX('#f9bf95'),skinD:PX('#d8885c'),ink:PX('#2a2833'),pants:PX('#1f4d2e'),cuff:PX('#2fa39a'),collar:PX('#f2705a'),shoe:PX('#2b2a33'),mouth:PX('#ab633b'),tie:PX('#1f7f78')};
+const AW=Object.fromEntries(Object.entries({jac:'#1f8f98',jacD:'#14636b',jacL:'#5cc0c4',rib:'#0f4f56',zip:'#f3e6c0',beanie:'#f2b632',beanieD:'#c78a14',beanieL:'#ffd773',pom:'#f58a74',pomD:'#c9503d',mit:'#f2705a',mitD:'#c9503d',boot:'#3b2f36',bootL:'#5d4c55',sole:'#1c1a22'}).map(([k,v])=>[k,PX(v)]));
+function winterTorso(x,Y,hw,zx){
+  for(let k=0;k<4;k++){const yy=Y-39+k*6.4;rr(x-hw-.6,yy,hw*2+1.2,7.4,3.4,AW.jacD,false);rr(x-hw-.6,yy,hw*2+1.2,6.2,3.2,AW.jac,false);ell(x-hw*.35,yy+2,hw*.55,1.1,AW.jacL);}
+  if(zx!==null)line(zx,Y-40,zx,Y-14,AW.zip,1.1);
+  rr(x-hw-.6,Y-16.5,hw*2+1.2,3,1.5,AW.rib,false);
+}
+function winterArm(ax,Y,sw,th){
+  rr(ax-4.2,Y-34+sw,8.4,15.5,4,AW.jacD,false);rr(ax-4.2,Y-34+sw,8.4,14,4,AW.jac,false);
+  line(ax-3.4,Y-27+sw,ax+3.4,Y-27+sw,AW.jacD,1.1);ell(ax-1,Y-31+sw,1.4,3,AW.jacL);
+  rr(ax-4.4,Y-21+sw,8.8,3.6,1.6,AW.rib,false);
+  ell(ax,Y-13.4+sw,4.4,5.2,AW.mit);ell(ax+th,Y-15+sw,2.2,3.2,AW.mit,false,th*.2);rr(ax-4.2,Y-18.4+sw,8.4,1.7,.8,AW.mitD,false);
+}
+function winterBoots(x,y,ph,sw,mv,side,s){
+  for(let k=-1;k<=1;k+=2){const lift=mv?Math.max(0,Math.sin(ph+(k>0?Math.PI:0)))*3:0,lx=side?x-1+k*sw*5:x+k*4.5,by=y-lift,fx=side?s*2:0;
+    rr(lx-4.6,by-8.6,9.2,7,3,AW.boot,false);ell(lx+fx,by-2.8,side?6.4:5,3.6,AW.boot);ell(lx+fx,by-1.2,side?6.5:5.1,1.7,AW.sole);rr(lx-4.8,by-9.2,9.6,2.6,1.3,AW.bootL,false);}
+}
+function winterBeanie(cx,Y,rw,sway){
+  F(()=>g.ellipse(cx,Y-62,rw,12.5,0,Math.PI,0),AW.beanie,false);ell(cx-rw*.3,Y-69,rw*.42,3.6,AW.beanieL);
+  g.beginPath();for(let i=-2;i<=2;i++){g.moveTo(cx+i*rw*.34,Y-64);g.quadraticCurveTo(cx+i*rw*.3,Y-70,cx+i*rw*.1,Y-74.5);}
+  g.strokeStyle=AW.beanieD;g.lineWidth=.9;g.lineCap='round';g.stroke();
+  rr(cx-rw-.8,Y-65,rw*2+1.6,7,3.2,AW.beanie,false);
+  g.beginPath();for(let i=-5;i<=5;i++){const bx=cx+i*rw*.19;g.moveTo(bx,Y-63.6);g.lineTo(bx,Y-59.4);}g.stroke();
+  line(cx-rw,Y-65.2,cx+rw,Y-65.2,AW.beanieD,1);
+  circ(cx+sway,Y-77.2,4.6,AW.pomD);circ(cx+sway-.6,Y-77.8,3.8,AW.pom);
+}
+function winterFront(x,Y,sw){
+  const AH=AV.hair,t=sw*.1;
+  winterTorso(x,Y,11,x);
+  circ(x,Y-55,13.5,AV.skin);
+  rr(x-8.6,Y-42.5,17.2,6.5,3.2,AW.jac,false);ell(x,Y-41.4,6,1.2,AW.jacL);
+  [-1,1].forEach(k=>{ell(x+k*14.3,Y-47,3.8,15,AH,false,k*.06+t);line(x+k*14.6,Y-58,x+k*14.8+t*14,Y-35,AV.hairD,1.2);});
+  ell(x-5,Y-57,7,2.8,AH);ell(x+5.5,Y-57.4,6.5,2.5,AH);
+  winterBeanie(x,Y,14.6,t*4);
+}
+function winterBack(x,Y,sw){
+  const t=sw*2.5;
+  winterTorso(x,Y,11,null);
+  rr(x-8.6,Y-42.5,17.2,6.5,3.2,AW.jac,false);
+  ell(x,Y-57,14.5,14,AV.hair);
+  F(()=>{g.moveTo(x-14.5,Y-58);g.quadraticCurveTo(x-17,Y-42,x-10+t,Y-26);g.quadraticCurveTo(x+t,Y-22,x+10+t,Y-26);g.quadraticCurveTo(x+17,Y-42,x+14.5,Y-58);g.closePath();},AV.hair,false);
+  for(let o=-8;o<=8;o+=4)line(x+o,Y-57,x+o*1.05+t*.8,Y-28,AV.hairD,1.2);
+  winterBeanie(x,Y,14.6,sw);
+}
+function winterHairSide(x,Y,s,t){
+  F(()=>{g.moveTo(x-s*3,Y-64);g.quadraticCurveTo(x-s*19,Y-58,x-s*15+t,Y-29);g.quadraticCurveTo(x-s*8+t,Y-26,x-s*4,Y-38);g.closePath();},AV.hair,false);
+  line(x-s*9,Y-56,x-s*11+t*.7,Y-34,AV.hairD,1.3);
+}
+function winterSide(x,Y,s){
+  winterTorso(x,Y,9,x+s*8);
+  circ(x+s,Y-56,13,AV.skin);ell(x-s*4,Y-59,12,12.5,AV.hair);
+  rr(x+s-5.5,Y-42.5,11,6.5,3.2,AW.jac,false);ell(x+s,Y-41.4,4,1.2,AW.jacL);
+  ell(x-s*3.5,Y-47.5,3.2,9,AV.hair,false,-s*.1);line(x-s*3.5,Y-54,x-s*4,Y-40,AV.hairD,1.1);
+  winterBeanie(x-s*.5,Y,14.4,0);
+}
 function player(){
-  const mv=me.step>0,ph=me.step/4,bob=mv?Math.abs(Math.sin(ph))*3:0,sw=mv?Math.sin(ph):0,x=me.x,Y=me.y-bob,y=me.y,f=me.face,s=me.dir,A=AV,side=f==='side',back=f==='up';
+  const mv=me.step>0,ph=me.step/4,bob=mv?Math.abs(Math.sin(ph))*3:0,sw=mv?Math.sin(ph):0,x=me.x,Y=me.y-bob,y=me.y,f=me.face,s=me.dir,A=AV,side=f==='side',back=f==='up',wn=season==='winter';
   shadow(x,y+2,15,5);
-  const stripes=(bx,by,w,h,r)=>{g.save();g.beginPath();g.roundRect(bx,by,w,h,r);g.clip();for(let k=0,yy=Y-37;yy<by+h;k++,yy+=3){if(yy+3<=by)continue;g.fillStyle=SWEATER[k%8];g.fillRect(bx,yy,w,3);}g.restore();};
+  const stripes=(bx,by,w,h,r)=>{if(wn)return;g.save();g.beginPath();g.roundRect(bx,by,w,h,r);g.clip();for(let k=0,yy=Y-37;yy<by+h;k++,yy+=3){if(yy+3<=by)continue;g.fillStyle=SWEATER[k%8];g.fillRect(bx,yy,w,3);}g.restore();};
   const pony=(bx,by,tx,ty)=>{F(()=>{g.moveTo(bx-4,by);g.quadraticCurveTo(bx-5+(tx-bx)*.5,(by+ty)/2,tx,ty);g.quadraticCurveTo(bx+5+(tx-bx)*.5,(by+ty)/2,bx+4,by);g.closePath();},A.hair,false);
     line(bx,by+3,(bx+tx)/2+(tx-bx)*.1,(by+ty)/2,A.hairD,1.5);rr(bx-4.2,by-1.6,8.4,3.2,1.6,A.tie,false);};
-  const arm=(ax,swing,w=6)=>{stripes(ax-w/2,Y-33+swing,w,15,3);rr(ax-w/2-.5,Y-20+swing,w+1,3.4,1.5,A.cuff,false);circ(ax,Y-14+swing,3.1,A.skin);};
+  const arm=(ax,swing,w=6)=>{if(wn)return winterArm(ax,Y,swing,side?s*3:ax<x?3:-3);stripes(ax-w/2,Y-33+swing,w,15,3);rr(ax-w/2-.5,Y-20+swing,w+1,3.4,1.5,A.cuff,false);circ(ax,Y-14+swing,3.1,A.skin);};
   // legs: alternate lift, and a stride in profile
   [-1,1].forEach(k=>{const lift=mv?Math.max(0,Math.sin(ph+(k>0?Math.PI:0)))*3:0,lx=side?x-1+k*sw*5:x+k*4.5;
     rr(lx-3.5,Y-18,7,y-2-lift-(Y-18),3,A.pants,false);ell(lx+(side?s*1.5:0),y-2-lift,4.6,2.6,A.shoe);});
+  if(wn)winterBoots(x,y,ph,sw,mv,side,s);
   if(side){
-    pony(x-s*10,Y-62,x-s*20-sw*s*3,Y-30);                                    // ponytail behind, swinging
+    if(wn)winterHairSide(x,Y,s,-sw*s*2.5);else pony(x-s*10,Y-62,x-s*20-sw*s*3,Y-30);                                    // ponytail behind, swinging
     arm(x-s*sw*4,sw*1.5,6);
     stripes(x-7,Y-37,14,21,6);rr(x-7,Y-20,14,3,1.5,A.cuff,false);
-    circ(x+s,Y-56,13,A.skin);
+    if(wn)winterSide(x,Y,s);else{circ(x+s,Y-56,13,A.skin);
     ell(x-s*4,Y-59,12,12.5,A.hair);ell(x+s*3,Y-66,10,5.5,A.hair);ell(x+s*5,Y-62.5,8,3.2,A.hair);
-    rr(x+s*1-3,Y-43,6,4,2,A.collar,false);
+    rr(x+s*1-3,Y-43,6,4,2,A.collar,false);}
     circ(x+s*8,Y-52,1.8,A.ink);circ(x+s*8.6,Y-52.7,.6,'#fff');ell(x+s*5,Y-46,3,2.1,'rgba(244,132,92,.7)');line(x+s*8,Y-44,x+s*11,Y-44.5,A.mouth,1.4);
     arm(x+s*sw*4,-sw*1.5,6);
   }else if(back){
     arm(x-13.5,sw*1.5);arm(x+13.5,-sw*1.5);
     stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
-    ell(x,Y-57,14.5,14,A.hair);ell(x,Y-66,8,3,A.hairL);
+    if(wn)winterBack(x,Y,sw);else{ell(x,Y-57,14.5,14,A.hair);ell(x,Y-66,8,3,A.hairL);
     [-8,-3,3,8].forEach(o=>line(x+o,Y-66,x+o*.9,Y-50,A.hairD,1.3));
-    pony(x,Y-63,x+sw*2.5,Y-27);
+    pony(x,Y-63,x+sw*2.5,Y-27);}
   }else{
-    ell(x+12,Y-44,4.4,10,A.hair);                                            // ponytail peeking behind the shoulder
+    if(!wn)ell(x+12,Y-44,4.4,10,A.hair);                                            // ponytail peeking behind the shoulder
     arm(x-13.5,sw*1.5);arm(x+13.5,-sw*1.5);
     stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
-    F(()=>{g.moveTo(x-5,Y-38);g.lineTo(x,Y-33);g.lineTo(x+5,Y-38);g.closePath();},A.skin,false);rr(x-6,Y-39,12,2.5,1.2,A.collar,false);
+    if(wn)winterFront(x,Y,sw);else{F(()=>{g.moveTo(x-5,Y-38);g.lineTo(x,Y-33);g.lineTo(x+5,Y-38);g.closePath();},A.skin,false);rr(x-6,Y-39,12,2.5,1.2,A.collar,false);
     circ(x,Y-55,13.5,A.skin);
     ell(x,Y-63,15,9.5,A.hair);[-9,-3,3,9].forEach((o,i)=>ell(x+o,Y-60+(i%2)*1.2,5,4,A.hair));ell(x,Y-69,7,2.2,A.hairL);
     ell(x-14.5,Y-51,3,11,A.hair);ell(x+14.5,Y-51,3,11,A.hair);
-    ell(x+5,Y-73,5,3.6,A.hair);rr(x+1.2,Y-71.4,7.6,2.6,1.3,A.tie,false);                  // top of the ponytail and its tie
+    ell(x+5,Y-73,5,3.6,A.hair);rr(x+1.2,Y-71.4,7.6,2.6,1.3,A.tie,false);}                  // top of the ponytail and its tie
     [-1,1].forEach(k=>{circ(x+k*5.2,Y-51,1.9,A.ink);circ(x+k*5.2+.6,Y-51.7,.6,'#fff');ell(x+k*9.5,Y-46,3.1,2.2,'rgba(244,132,92,.7)');});
     line(x-2,Y-45,x+2,Y-45,A.mouth,1.4);
   }
