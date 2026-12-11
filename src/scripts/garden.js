@@ -220,7 +220,19 @@ function shrub(x,y,s,S){shadow(x+4,y+3,30*s,8*s);const r=rng(Math.round(x+y*3));
   if(season==='autumn')for(let i=0;i<5;i++)ell(x+(r()-.5)*40*s,y-8*s-r()*28*s,2.4+r()*1.6,2.2+r()*1.2,'#cf5a30',false,r()*3);}
 function grass(x,y,s){const col='#c9b46a';for(let i=-3;i<=3;i++){const k=sway(x+i,.12);g.beginPath();g.moveTo(x+i*3,y);g.quadraticCurveTo(x+i*5+k*14,y-18*s,x+i*8+k*26,y-34*s-Math.abs(i)*3);g.strokeStyle=col;g.lineWidth=2;g.stroke();}}
 function mush(x,y,s){[[0,0,1],[12,4,.7]].forEach(([dx,dy,m])=>{rr(x+dx-3*m*s,y+dy-9*m*s,6*m*s,10*m*s,2,'#fbf3dc',false);ell(x+dx,y+dy-10*m*s,10*m*s,7*m*s,'#d9573f');circ(x+dx-3*m*s,y+dy-12*m*s,1.6*m*s,'#fff');});}
-function pumpkin(x,y,s=1){shadow(x,y+2,17*s,5*s);ell(x-6*s,y-9*s,10*s,10*s,'#e8892f');ell(x+6*s,y-9*s,10*s,10*s,'#e8892f');ell(x,y-9*s,9*s,11*s,'#f09a3e');rr(x-2*s,y-24*s,4*s,6*s,1,'#6a8a3a',false);}
+function pumpFace(x,y,s,col){
+  [-1,1].forEach(k=>F(()=>{g.moveTo(x+k*8*s,y-10.5*s);g.lineTo(x+k*2.6*s,y-10.5*s);g.lineTo(x+k*5.3*s,y-16*s);g.closePath();},col,false));
+  F(()=>{g.moveTo(x-9*s,y-8*s);g.lineTo(x-6*s,y-4.4*s);g.lineTo(x-3.4*s,y-6.4*s);g.lineTo(x,y-3.8*s);g.lineTo(x+3.4*s,y-6.4*s);g.lineTo(x+6*s,y-4.4*s);g.lineTo(x+9*s,y-8*s);g.quadraticCurveTo(x,y-10.5*s,x-9*s,y-8*s);g.closePath();},col,false);
+}
+function pumpkin(x,y,s=1,P=null){
+  const pe=P?(NOW-P.t0)/1000:9,pop=pe<.5?Math.exp(-pe*8)*Math.sin(pe*30)*(REDUCED?.3:1):0;
+  if(pop){g.save();g.translate(x,y);g.scale(1+.1*pop,1-.14*pop);g.translate(-x,-y);}
+  shadow(x,y+2,17*s,5*s);ell(x-6*s,y-9*s,10*s,10*s,'#e8892f');ell(x+6*s,y-9*s,10*s,10*s,'#e8892f');ell(x,y-9*s,9*s,11*s,'#f09a3e');
+  if(P&&P.f>.01){const col=mix('#7a3a0a','#ffd25a',Math.min(1,.3+.7*light.dark)),a=g.globalAlpha;g.globalAlpha=a*P.f;
+    pumpFace(x,y,s,col);g.globalAlpha=a;}
+  rr(x-2*s,y-24*s,4*s,6*s,1,'#6a8a3a',false);
+  if(pop)g.restore();
+}
 function pot(x,y,w,h,col,kind=0){shadow(x,y+2,w*1.1,5);F(()=>{g.moveTo(x-w*.6,y);g.quadraticCurveTo(x-w*1.1,y-h*.5,x-w*.7,y-h);g.lineTo(x+w*.7,y-h);g.quadraticCurveTo(x+w*1.1,y-h*.5,x+w*.6,y);g.closePath();},col,true);ell(x,y-h,w*.7,4.5,dk(col,.45));rr(x-w*.78,y-h-3,w*1.56,6,3,lt(col,.1),true);
   g.fillStyle='rgba(255,255,255,.28)';g.beginPath();g.ellipse(x-w*.35,y-h*.5,3,h*.28,0,0,7);g.fill();
   if(kind===1){for(let i=-2;i<=2;i++)circ(x+i*w*.28,y-h*.45,2.2,lt(col,.5));}if(kind===2){line(x-w*.9,y-h*.4,x+w*.9,y-h*.4,lt(col,.45),3);line(x-w*.8,y-h*.7,x+w*.8,y-h*.7,dk(col,.2),3);}}
@@ -280,17 +292,17 @@ function blueberry(x,y,s){
 let spriteGen=0,visRect=null;
 function plantSprite(px,py,dr,SW=140,SH=130,ax=70,ay=110){
   const id=Math.round(px*7+py),ox0=px-ax,oy0=py-ay;let cv=null,cx=null,last=0,gen=-1,k=1,ox=0,oy=0;
-  return()=>{
+  return(force)=>{
     if(visRect&&(ox0+SW<visRect[0]||ox0>visRect[2]||oy0+SH<visRect[1]||oy0>visRect[3]))return;
     const every=LV?6:4;
     if(!cv||gen!==spriteGen||k!==KRES){k=KRES;gen=spriteGen;cv=document.createElement('canvas');cv.width=Math.ceil(SW*k);cv.height=Math.ceil(SH*k);cx=cv.getContext('2d');ox=Math.floor(ox0*k)/k;oy=Math.floor(oy0*k)/k;last=T-every-(id%every);}
-    if(T-last>=every){last=T;const sg=g;g=cx;cx.setTransform(k,0,0,k,-ox*k,-oy*k);cx.clearRect(ox,oy,SW+2,SH+2);dr();g=sg;}
+    if(force||T-last>=every){last=T;const sg=g;g=cx;cx.setTransform(k,0,0,k,-ox*k,-oy*k);cx.clearRect(ox,oy,SW+2,SH+2);dr();g=sg;}
     g.drawImage(cv,ox,oy,cv.width/k,cv.height/k);
   };
 }
 const PL=[]; // plant list per season
 function populate(S){
-  PL.length=0;const r=rng(77);
+  PL.length=0;ixDrop('pump');if(season==='autumn')SP.forEach(addPump);const r=rng(77);
   const kinds={spring:['tulip','tulip','tulip','lav','hyd','agave','big','big','shrub'],summer:['sun','lav','lav','hyd','hyd','poppy','poppy','straw','straw','straw','straw','agave','big','shrub'],autumn:['poppy','poppy','cloud','cloud','cloud','blue','blue','blue','big','agave','mush','mush','shrub','pump'],winter:['shrub','shrub','shrub','agave','grass','grass','grass','big']}[season];
   const hy=['#8c6bd8','#b79af0','#d977b5','#6b8ae0'];
   let n=0;
@@ -301,8 +313,9 @@ function populate(S){
     const m=(k==='shrub'||k==='hyd'||k==='sun'||k==='blue')?1:1+Math.floor(r()*3);
     const mm=(k==='cloud'||k==='straw')?1+Math.floor(r()*2.4):Math.min(m,2), sp=(k==='cloud'||k==='straw')?30:38;
     for(let i=0;i<mm;i++){const px=x+(r()-.5)*sp,py=y+(r()-.5)*14;
-      const dr={tulip:()=>tulip(px,py,s,fl),lav:()=>lavender(px,py,s,hy[Math.floor(px)%4]),hyd:()=>hydrangea(px,py,s,hy[Math.floor(px)%4]),agave:()=>agave(px,py,s*1.1,season==='autumn'?'#4f8a78':S.leaf[1]),big:()=>bigleaf(px,py,s,S.leaf[Math.floor(px)%3]),shrub:()=>shrub(px,py,s,S),sun:()=>sunflower(px,py,s),poppy:()=>poppy(px,py,s,fl),grass:()=>grass(px,py,s),mush:()=>mush(px,py,s),pump:()=>pumpkin(px,py,.8),cloud:()=>cloudberry(px,py,s*.62),straw:()=>strawberry(px,py,s*.72),blue:()=>blueberry(px,py,s*.9)}[k];
-      PL.push([py,plantSprite(px,py,dr)]);}}
+      const P_=k==='pump'?addPump({x:px,y:py,s:.8,lit:0,f:0,t0:-1e9,busy:false}):null;
+      const dr={tulip:()=>tulip(px,py,s,fl),lav:()=>lavender(px,py,s,hy[Math.floor(px)%4]),hyd:()=>hydrangea(px,py,s,hy[Math.floor(px)%4]),agave:()=>agave(px,py,s*1.1,season==='autumn'?'#4f8a78':S.leaf[1]),big:()=>bigleaf(px,py,s,S.leaf[Math.floor(px)%3]),shrub:()=>shrub(px,py,s,S),sun:()=>sunflower(px,py,s),poppy:()=>poppy(px,py,s,fl),grass:()=>grass(px,py,s),mush:()=>mush(px,py,s),pump:()=>pumpkin(px,py,.8,P_),cloud:()=>cloudberry(px,py,s*.62),straw:()=>strawberry(px,py,s*.72),blue:()=>blueberry(px,py,s*.9)}[k];
+      const spr=plantSprite(px,py,dr);PL.push([py,P_?()=>spr(P_.busy):spr]);}}
 }
 
 // ---------- trees ----------
@@ -1052,7 +1065,7 @@ function draw(){
     [160,()=>house(250,160,S)],[108,()=>cachedTree(590,122,.9,S,2)],[392,()=>cachedTree(72,392,1.15,S,3)],[515,()=>cachedTree(95,525,1.1,S,4)],[285,()=>cachedTree(872,285,1.05,S,5)],
     [178,()=>shed(480,178,S)],[398,()=>clothesline(S)],
     [212,()=>table(182,212,S)],[230,()=>chair(132,230,S)],[478,()=>easel(762,478,S)],
-    [490,()=>glasshouse(210,478,S)],[484,()=>gardenLamp(312,484)],[505,()=>mailbox(590,505,S)],    [490,()=>{if(season==='autumn'){leafPile(420,420,S);leafPile(880,370,S);pumpkin(650,430);pumpkin(672,438,.8);}}],
+    [490,()=>glasshouse(210,478,S)],[484,()=>gardenLamp(312,484)],[505,()=>mailbox(590,505,S)],    [490,()=>{if(season==='autumn'){leafPile(420,420,S);leafPile(880,370,S);pumpkin(650,430,1,SP[0]);pumpkin(672,438,.8,SP[1]);}}],
     [290,()=>{if(snow())snowman(630,290);}],
     [me.y,()=>player()],
   ].concat(PL,cats.map(c=>[c.y+1,()=>drawKitty(c)]),BE).sort((a,b)=>a[0]-b[0]);
@@ -1193,6 +1206,7 @@ function daylight(){
     pool(210,430,140,110,.14);pool(210,496,120,36,.14);
     pool(305,490,130,42,.6);pool(280,445,100,80,.5);pool(312,426,110,110,.6);pool(312,426,30,30,.6);
     g.restore();}
+  g.save();pumpGlow();g.restore();
 }
 const warmSprite=(()=>{const o=document.createElement('canvas');o.width=o.height=128;const x=o.getContext('2d'),gr=x.createRadialGradient(64,64,0,64,64,64);gr.addColorStop(0,'rgba(255,185,100,.7)');gr.addColorStop(.4,'rgba(255,170,90,.4)');gr.addColorStop(.75,'rgba(255,160,90,.12)');gr.addColorStop(1,'rgba(255,160,90,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);return o;})();
 const mixRgb=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*t)).join(',')+')';
@@ -1331,6 +1345,16 @@ function fxDraw(){
   if(any)ixBusy(120);
 }
 
+// pumpkins: click toggles a carved face with a candle glow that grows with the dark
+const PUMPS=[],SP=[{x:650,y:430,s:1},{x:672,y:438,s:.8}].map(p=>({...p,lit:0,f:0,t0:-1e9,busy:false}));
+function addPump(p){PUMPS.push(p);
+  ixAdd({id:'pumpkin',group:'pump',tier:1,r:[p.x-19*p.s,p.y-25*p.s,p.x+19*p.s,p.y+4],el:true,spark:[p.x,p.y-28*p.s],
+    onClick(){p.lit=1-p.lit;p.t0=NOW;ixBusy(1200);},
+    update(now,dt){const d=p.lit-p.f;p.f=Math.abs(d)<.004?p.lit:p.f+d*(1-Math.exp(-dt/.14));p.busy=p.f!==p.lit||now-p.t0<500;if(p.busy)ixBusy(100);}});
+  return p;}
+function pumpGlow(){for(let i=0;i<PUMPS.length;i++){const p=PUMPS[i];if(p.f<.01)continue;
+  const R=(30+14*light.dark)*p.s,fl=REDUCED?1:1+.06*Math.sin(TS/7+p.x);g.globalAlpha=Math.min(1,p.f*(.25+.6*light.dark)*fl);g.drawImage(warmSprite,p.x-R,p.y-10*p.s-R*.8,R*2,R*1.6);
+  g.globalAlpha=p.f*(.35+.65*light.dark);pumpFace(p.x,p.y,p.s,'#ffe27a');}}
 // snowman: click cycles the scarf colour
 const SCARF=[['#e85d4a','#c9453a','#f2cc5a'],['#2fa39a','#237f78','#f6e08a'],['#e8b13e','#c58f24','#fbf3dc'],['#f08cb4','#d06a94','#fff1b8'],['#8c6bd8','#6c4cb8','#f2cc5a']];
 const snm={i:0,t0:-1e9};
