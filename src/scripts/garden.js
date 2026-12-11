@@ -275,7 +275,7 @@ function plantSprite(px,py,dr,SW=140,SH=130,ax=70,ay=110){
   const id=Math.round(px*7+py),ox0=px-ax,oy0=py-ay;let cv=null,cx=null,last=0,gen=-1,k=1,ox=0,oy=0;
   return(force)=>{
     if(visRect&&(ox0+SW<visRect[0]||ox0>visRect[2]||oy0+SH<visRect[1]||oy0>visRect[3]))return;
-    const every=LV?6:4;
+    const every=dr.hot?1:LV?6:4;
     if(!cv||gen!==spriteGen||k!==KRES){k=KRES;gen=spriteGen;cv=document.createElement('canvas');cv.width=Math.ceil(SW*k);cv.height=Math.ceil(SH*k);cx=cv.getContext('2d');ox=Math.floor(ox0*k)/k;oy=Math.floor(oy0*k)/k;last=T-every-(id%every);}
     if(force||T-last>=every){last=T;const sg=g;g=cx;cx.setTransform(k,0,0,k,-ox*k,-oy*k);cx.clearRect(ox,oy,SW+2,SH+2);dr();g=sg;}
     g.drawImage(cv,ox,oy,cv.width/k,cv.height/k);
@@ -283,7 +283,7 @@ function plantSprite(px,py,dr,SW=140,SH=130,ax=70,ay=110){
 }
 const PL=[]; // plant list per season
 function populate(S){
-  PL.length=0;ixDrop('pump');if(season==='autumn')SP.forEach(addPump);const r=rng(77);
+  PL.length=0;ixDrop('pump');pollClear();if(season==='autumn')SP.forEach(addPump);const r=rng(77);
   const kinds={spring:['tulip','tulip','tulip','lav','hyd','agave','big','big','shrub'],summer:['sun','lav','lav','hyd','hyd','poppy','poppy','straw','straw','straw','straw','agave','big','shrub'],autumn:['poppy','poppy','cloud','cloud','cloud','blue','blue','blue','big','agave','mush','mush','shrub','pump'],winter:['shrub','shrub','shrub','agave','grass','grass','grass','big']}[season];
   const hy=['#8c6bd8','#b79af0','#d977b5','#6b8ae0'];
   let n=0;
@@ -296,7 +296,7 @@ function populate(S){
     for(let i=0;i<mm;i++){const px=x+(r()-.5)*sp,py=y+(r()-.5)*14;
       const P_=k==='pump'?addPump({x:px,y:py,s:.8,lit:0,f:0,t0:-1e9,busy:false}):null;
       const dr={tulip:()=>tulip(px,py,s,fl),lav:()=>lavender(px,py,s,hy[Math.floor(px)%4]),hyd:()=>hydrangea(px,py,s,hy[Math.floor(px)%4]),agave:()=>agave(px,py,s*1.1,season==='autumn'?'#4f8a78':S.leaf[1]),big:()=>bigleaf(px,py,s,S.leaf[Math.floor(px)%3]),shrub:()=>shrub(px,py,s,S),sun:()=>sunflower(px,py,s),poppy:()=>poppy(px,py,s,fl),grass:()=>grass(px,py,s),mush:()=>mush(px,py,s),pump:()=>pumpkin(px,py,.8,P_),cloud:()=>cloudberry(px,py,s*.62),straw:()=>strawberry(px,py,s*.72),blue:()=>blueberry(px,py,s*.9)}[k];
-      const spr=plantSprite(px,py,dr);PL.push([py,P_?()=>spr(P_.busy):spr]);}}
+      const spr=plantSprite(px,py,pollWrap(k,px,py,s,dr));PL.push([py,P_?()=>spr(P_.busy):spr]);}}
 }
 
 // ---------- trees ----------
@@ -854,9 +854,11 @@ const BEES=[0,1,2,3].map(i=>({ax:220+i*170,ay:240+(i%2)*150,p:i*1.7}));
 function drawBees(){
   if(season!=='summer')return;
   BEES.forEach(b=>{
+    if(b.off)return;
     b.ax=Math.max(100,Math.min(860,b.ax+Math.sin(T/200+b.p)*.6));b.ay=Math.max(200,Math.min(520,b.ay+Math.cos(T/170+b.p*2)*.4));
-    const x=b.ax+Math.sin(T/38+b.p)*54+Math.sin(T/13+b.p*2)*4,y=b.ay+Math.sin(T/29+b.p*1.3)*26+Math.sin(T/11+b.p)*2.5,d=Math.cos(T/38+b.p)>=0?1:-1,fl=Math.abs(Math.sin(T*1.1+b.p));
-    ell(x,y+38,6,2,'rgba(20,45,35,.18)');
+    let x=b.ax+Math.sin(T/38+b.p)*54+Math.sin(T/13+b.p*2)*4,y=b.ay+Math.sin(T/29+b.p*1.3)*26+Math.sin(T/11+b.p)*2.5,d=Math.cos(T/38+b.p)>=0?1:-1,fl=Math.abs(Math.sin(T*1.1+b.p)),sy=y+38;
+    if(polBee(b,x,y)){if(b.off)return;x=POL.x;y=POL.y;d=POL.d;fl=POL.fl;sy=POL.sy;}
+    ell(x,sy,6,2,'rgba(20,45,35,.18)');
     ell(x-3,y-6,6,2.5+fl*4.5,'rgba(235,247,255,.8)',false,-.5);ell(x+3,y-6,6,2.5+fl*4.5,'rgba(235,247,255,.8)',false,.5);
     ell(x,y,8.5,6.4,'#f2c12e');ell(x-d*2,y,1.9,6,'#2b2230');ell(x+d*2.6,y,1.7,5.4,'#2b2230');ell(x-d*6.5,y+.5,3.4,4.2,'#3a3040');circ(x-d*8.6,y+1,2.2,'#fbf3dc');
     ell(x-d*3,y-3.5,3,1.6,'rgba(255,245,170,.7)',false);
@@ -996,7 +998,7 @@ function drawBird(b){
   g.restore();
 }
 if(import.meta.env?.DEV)window.__crit={cats,birds,me,catOK,inLM,SPOTS,get still(){return still;}};
-function butterflies(){if(season!=='spring')return;bf.forEach(b=>{b.a+=.03*ST;b.x+=Math.cos(b.a*.7)*1.2*ST;b.y+=Math.sin(b.a*1.1)*.9*ST;if(b.x<60)b.x=880;if(b.x>900)b.x=70;const f=Math.abs(Math.sin(T/5+b.a))*7;ell(b.x-f/2,b.y,f+1,5,b.c);ell(b.x+f/2,b.y,f+1,5,b.c);line(b.x,b.y-4,b.x,b.y+4,'#3b2a28',2);});}
+function butterflies(){if(season!=='spring'&&!polTn)return;bf.forEach(b=>{if(b.off||(!b.tmp&&season!=='spring'))return;if(b.v){polBf(b);if(b.off)return;}else{b.a+=.03*ST;b.x+=Math.cos(b.a*.7)*1.2*ST;b.y+=Math.sin(b.a*1.1)*.9*ST;if(b.x<60)b.x=880;if(b.x>900)b.x=70;}const f=Math.abs(Math.sin(T/(b.v===2?9:5)+b.a))*(b.v===2?5:7);ell(b.x-f/2,b.y,f+1,5,b.c);ell(b.x+f/2,b.y,f+1,5,b.c);line(b.x,b.y-4,b.x,b.y+4,'#3b2a28',2);});}
 
 // ---------- weather ----------
 const POOL={rain:280,snow:130,petals:130};
@@ -1609,6 +1611,106 @@ ixAdd({id:'shed',tier:2,r:[418,98,542,182],spark:[480,90],
     g.globalAlpha=a;circ(476,129,1.8,'#fff3c4');g.globalAlpha=1;},
   onClick(){shd.want=shd.want?0:1;ixBusy(800);}});
 if(import.meta.env?.DEV)window.__shd=shd;
+// ---------- pollinators: click a flower and nearby bees (summer) or butterflies (spring) fly over for a visit ----------
+// Bees and butterflies carry a visit state v: 0 free, 1 flying in, 2 hovering, 3 leaving. Temporary visitors live in the same arrays (tmp; off while unused) and fly in from the edge when too few are near.
+// Autumn: a few leaves flutter. Summer night: fireflies. Rain, snow and winter: only the flower bob.
+const POL={x:0,y:0,d:1,fl:0,sy:0},POL_MAX=6,FLK={tulip:[25,12,15],poppy:[33,12,12],sun:[63,15,15],hyd:[30,21,17],lav:[36,17,18]}; // flower kind: [bloom height, hit half width, hit half height] in plant scale units
+let polTn=0;
+const FL=[];
+const polInit=(o,kind,tmp)=>Object.assign(o,{kind,tmp,off:tmp,v:0,vx:0,vy:0,ux:0,uy:0,fx:0,fy:0,gy:0,t:0,th:0,tl:0,w:0,d:1,nx:0,ny:0,ex:0,ey:0,wp:Math.random()*6.28});
+BEES.forEach(b=>polInit(b,'bee',false));bf.forEach(b=>polInit(b,'bf',false));
+for(let i=0;i<2;i++)BEES.push(polInit({ax:0,ay:0,p:i},'bee',true));
+for(let i=0;i<3;i++)bf.push(polInit({x:0,y:0,a:i*2,c:['#fff','#ffd54a','#f7b6cf'][i]},'bf',true));
+function polAct(){let n=0;for(let i=0;i<BEES.length;i++)if(BEES[i].v&&!BEES[i].off)n++;for(let i=0;i<bf.length;i++)if(bf[i].v&&!bf[i].off)n++;return n;}
+function pollClear(){ixDrop('flower');FL.length=0;polTn=0;BEES.concat(bf).forEach(b=>{b.v=0;b.w=0;if(b.tmp)b.off=true;});FF.forEach(p=>{p.on=false;});}
+// each flower plant gets a hit area around its bloom, and its drawing gets a bob that is re-rendered every frame while it lasts
+function pollWrap(k,x,y,s,dr){
+  const m=FLK[k];if(!m)return dr;
+  const f={x,y,s,by:y-m[0]*s,t0:-1e9};
+  const w=()=>{const e=(NOW-f.t0)/1000;
+    if(e>=0&&e<1.7){w.hot=true;const a=Math.exp(-e*3)*(REDUCED?.5:1),q=Math.sin(e*18)*a;g.save();g.translate(x,y);g.rotate(Math.sin(e*13)*.12*a);g.scale(1-q*.05,1+q*.07);g.translate(-x,-y);dr();g.restore();ixBusy(100);}
+    else{w.hot=false;dr();}};
+  f.w=w;FL.push(f);
+  ixAdd({id:'flower',group:'flower',tier:1,r:[x-m[1]*s,f.by-m[2]*s,x+m[1]*s,f.by+m[2]*s],el:true,spark:[x,f.by-m[2]*s-3],onClick:()=>polClick(f)});
+  return w;
+}
+function polClick(f){
+  f.t0=NOW;f.w.hot=true;ixBusy(1800);
+  if(W8.rain>.4||W8.snow>.4)return;
+  if(season==='autumn'){const S=SEASONS.autumn;
+    for(let i=0,n=fxN(5);i<n;i++)fxSpawn('leaf',f.x+(Math.random()-.5)*20,f.by-4,(Math.random()-.5)*60,-30-Math.random()*30,2.2+Math.random(),{gv:55,gy:f.y+2+Math.random()*6,sw:22,w:4.5,h:2.6,col:S.leaf[i%3],vr:(Math.random()-.5)*6,dl:i*.05});}
+  else if(light.dark>.6){if(season==='summer')polFireflies(f);}
+  else if(season==='summer'||season==='spring')polCall(f);
+}
+function polTarget(b,f){b.v=1;b.fx=f.x+(Math.random()-.5)*f.s*5;b.fy=f.by+(b.kind==='bee'?-3:(Math.random()-.5)*4);b.gy=f.y;b.t=(3+Math.random()*2)*(REDUCED?.8:1);b.th=0;b.w=0;}
+function polCall(f){
+  const list=season==='summer'?BEES:bf;let n=Math.min(2+Math.floor(Math.random()*3),POL_MAX-polAct()),called=0;
+  for(;n>0;n--){let best=null,bd=300;
+    for(let i=0;i<list.length;i++){const b=list[i];if(b.off||b.tmp||b.v)continue;const bee=b.kind==='bee',d=Math.hypot((bee?b.nx:b.x)-f.x,(bee?b.ny:b.y)-f.by);if(d<bd){bd=d;best=b;}}
+    if(!best)break;
+    best.vx=best.kind==='bee'?best.nx:best.x;best.vy=best.kind==='bee'?best.ny:best.y;best.ux=best.uy=0;polTarget(best,f);called++;}
+  if(called<2){let m=2+Math.floor(Math.random()*2);if(LV)m=Math.max(1,m>>1);
+    for(;m>0&&polAct()<POL_MAX;m--){
+      const kind=season==='summer'&&m%2===0?'bee':'bf',pool=kind==='bee'?BEES:bf;let b=null;
+      for(let i=0;i<pool.length;i++)if(pool[i].tmp&&pool[i].off){b=pool[i];break;}
+      if(!b)continue;
+      b.off=false;if(kind==='bf'){polTn++;}
+      b.vx=f.x<480?-30:990;b.vy=Math.max(120,Math.min(480,f.by+(Math.random()-.5)*200));b.ux=b.uy=0;b.x=b.vx;b.y=b.vy;polTarget(b,f);}}
+}
+function polLeave(b){b.v=3;b.tl=0;if(b.tmp){b.ex=b.vx<480?-50:1010;b.ey=Math.max(-20,b.vy-140);}}
+function polOff(b){b.off=true;b.v=0;if(b.kind==='bf')polTn--;}
+// one flight step for a visitor (b.vx,b.vy is its position): steer in with a wobbly path, hover (bees circle in a figure eight), then leave
+function polMove(b,nx,ny){
+  const dt=Math.min(.05,IXDT),R=REDUCED?.6:1,bee=b.kind==='bee',spd=(bee?190:b.tmp?150:105)*R,t=NOW/1000+b.wp;
+  ixBusy(150);
+  b.w+=((b.v===3?0:1)-b.w)*Math.min(1,dt*(b.v===3?6:3));
+  if(b.v===1||(b.v===3&&b.tmp)){
+    const tx=b.v===1?b.fx:b.ex,ty=b.v===1?b.fy:b.ey,dx=tx-b.vx,dy=ty-b.vy,dist=Math.hypot(dx,dy)||1,sl=b.v===1?Math.min(1,dist/70+.25):1,k=Math.min(1,dt*(bee?5:3)),
+      wob=Math.sin(t*(bee?9:5))*(bee?.55:.8)*R*Math.min(1,dist/50);
+    b.ux+=((dx/dist*sl-dy/dist*wob)*spd-b.ux)*k;b.uy+=((dy/dist*sl+dx/dist*wob)*spd-b.uy)*k;
+    b.vx+=b.ux*dt;b.vy+=b.uy*dt;
+    if(b.v===1){if(dist<12){b.v=2;b.th=0;b.ux=b.uy=0;}}
+    else if(dist<14||b.vx<-30||b.vx>990||b.vy<-40){polOff(b);return;}
+  }else if(b.v===2){
+    const a=b.th*3.4,A=REDUCED?.5:1,k=Math.min(1,dt*(bee?7:5)),
+      hx=b.fx+(bee?Math.sin(a)*11*A:Math.sin(b.th*.9)*.8),hy=b.fy+(bee?Math.sin(a*2)*5.5*A:Math.sin(b.th*2.1)*.9);
+    b.vx+=(hx-b.vx)*k;b.vy+=(hy-b.vy)*k;b.ux=bee?Math.cos(a)*30:0;b.uy=0;
+    b.th+=dt;if(b.th>=b.t)polLeave(b);
+  }else{
+    b.tl+=dt;
+    if(bee){const k=Math.min(1,dt*(3+b.tl*8));b.ux=(nx-b.vx)*k/dt;b.vx+=(nx-b.vx)*k;b.vy+=(ny-b.vy)*k;if(Math.hypot(nx-b.vx,ny-b.vy)<6)b.v=0;}
+    else{b.a+=.03*ST;const k=Math.min(1,dt*2.5);b.ux+=(Math.cos(b.a*.7)*72-b.ux)*k;b.uy+=(Math.sin(b.a*1.1)*54-b.uy)*k;b.vx+=b.ux*dt;b.vy+=b.uy*dt;if(b.tl>1.4)b.v=0;}
+  }
+  if(b.ux>6)b.d=1;else if(b.ux<-6)b.d=-1;
+}
+function polBee(b,nx,ny){
+  b.nx=nx;b.ny=ny;if(!b.v)return false;
+  polMove(b,nx,ny);
+  POL.x=b.vx;POL.y=b.vy;POL.d=b.d;POL.fl=b.v===2?Math.abs(Math.sin(T*.9+b.wp))*.7:Math.abs(Math.sin(T*1.1+b.wp));POL.sy=(b.vy+38)*(1-b.w)+(b.gy+2)*b.w;
+  return true;
+}
+function polBf(b){b.vx=b.x;b.vy=b.y;polMove(b,0,0);b.x=b.vx;b.y=b.vy;}
+// summer night: a few fireflies drift to the flower, blink for a while and fade out
+const FF=Array.from({length:4},()=>({on:false,sx:0,sy:0,tx:0,ty:0,age:0,life:5,ph:0}));
+function polFireflies(f){
+  const n=LV||REDUCED?2:3;let k=0;
+  for(let i=0;i<FF.length&&k<n;i++){const p=FF[i];if(p.on)continue;k++;
+    const a=Math.random()*6.283,d=140+Math.random()*120;
+    p.on=true;p.sx=f.x+Math.cos(a)*d;p.sy=Math.max(130,Math.min(560,f.by+Math.sin(a)*d*.5));p.tx=f.x+(Math.random()-.5)*18;p.ty=f.by+(Math.random()-.5)*14;p.age=-i*.15;p.life=5.5+Math.random()*1.5;p.ph=Math.random()*6.28;}
+}
+function polFFDraw(){
+  let any=false;
+  for(let i=0;i<FF.length;i++){const p=FF[i];if(!p.on)continue;
+    p.age+=IXDT;if(p.age>=p.life){p.on=false;continue;}if(p.age<0){any=true;continue;}
+    any=true;
+    const e=Math.min(1,p.age/2.6),q=1-(1-e)*(1-e),wb=1-q*.6,x=p.sx+(p.tx-p.sx)*q+Math.sin(p.age*2.1+p.ph)*5*wb,y=p.sy+(p.ty-p.sy)*q+Math.cos(p.age*1.7+p.ph)*4*wb,
+      a=Math.min(1,p.age/.7)*Math.min(1,(p.life-p.age)/1.2)*(.6+.4*Math.sin(p.age*5+p.ph));
+    if(LV===0){g.globalAlpha=a*.8;g.drawImage(glowSprite,x-13,y-13,26,26);}
+    g.globalAlpha=a;g.fillStyle='#fff6b0';g.beginPath();g.arc(x,y,1.5,0,7);g.fill();}
+  g.globalAlpha=1;if(any)ixBusy(120);
+}
+ixAdd({id:'fireflies',tier:2,bounds:()=>null,afford:false,enabled:()=>season==='summer',draw:polFFDraw});
+if(import.meta.env?.DEV)window.__pol={FL,BEES,bf,FF,polClick,POL,polAct,get polTn(){return polTn;}};
 // ---------- dialogs: photobooks (art), notebook, postcards, note paper ----------
 if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be previewed
   DATA.notes=[
