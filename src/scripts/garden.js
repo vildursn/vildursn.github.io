@@ -326,7 +326,7 @@ function tree(x,y,s,S,k=0){
 }
 
 const TREESP={};
-function cachedTree(x,y,s,S,k){const id=season+k;return(TREESP[id]||(TREESP[id]=plantSprite(x,y,()=>tree(x,y,s,S,k),210,210,105,185)))();}
+function cachedTree(x,y,s,S,k){const id=season+k;squirrelBehind(k,x,y);const a=shakeAng(k,x,y,s);if(a!==null){g.save();g.translate(x,y);g.rotate(a);g.translate(-x,-y);tree(x,y,s,S,k);g.restore();return;}return(TREESP[id]||(TREESP[id]=plantSprite(x,y,()=>tree(x,y,s,S,k),210,210,105,185)))();}
 
 // ---------- landmarks ----------
 function mailbox(x,y,S){
@@ -1337,6 +1337,94 @@ const snm={i:0,t0:-1e9};
 ixAdd({id:'snowman',tier:1,r:[584,164,676,294],el:true,enabled:()=>season==='winter',spark:[630,152],
   onClick(){snm.i=(snm.i+1)%SCARF.length;snm.t0=NOW;ixBusy(1400);}});
 if(import.meta.env?.DEV)window.__ix={IX,FXP,snm,ixAt,get NOW(){return NOW;}};
+// ---------- trees: click shakes a tree (leaves fall), and about 1 in 3 times a squirrel peeks out ----------
+// A shaken tree is drawn live (not via its sprite) while it sways, then goes back to the cached sprite once the sway has died out.
+const TRS={};
+const sq={st:'off',k:-1,t0:0,born:0,dur:0,e:0,e0:0,mode:0,side:1,d:1,ox:0,oy:0,s:1,look:0,flick:0,hit:false};
+const easeBack=p=>{p=1-p;return 1-(p*p*p*2.2-p*p*1.2);};
+const AUTUMN_LEAF=['#d9442f','#f08a2e','#f2c23e','#c8452f'];
+function treeReg(k,x,y,s){
+  if(TRS[k])return;
+  const t=TRS[k]={x,y,s,t0:-1e9,on:false,dir:1};
+  ixAdd({id:'tree-'+k,tier:2,r:[x-48*s,y-136*s,x+48*s,y+4],el:true,spark:[x,y-134*s],onClick(){treeShake(t,k);}});
+}
+function treeShake(t,k){
+  t.t0=NOW;t.on=true;t.dir=Math.random()<.5?-1:1;ixBusy(1500);
+  const wint=season==='winter',n=fxN(wint?8:16),col=season==='autumn'?AUTUMN_LEAF:SEASONS[season].leaf;
+  for(let i=0;i<n;i++){
+    const px=t.x+(Math.random()-.5)*84*t.s,py=t.y-(88+(Math.random()-.5)*56)*t.s,gy=t.y+Math.random()*18-2,dl=Math.random()*.7;
+    if(wint){
+      fxSpawn('snow',px,py,(Math.random()-.5)*18,0,3.5,{gv:150,gy,sw:4,w:3.4+Math.random()*3,h:3+Math.random()*2.4,vr:(Math.random()-.5)*3,dl,fz:6});
+      const ft=Math.sqrt(2*Math.max(1,gy-py)/150);
+      for(let j=0;j<2;j++)fxSpawn('snow',px,gy-2,(j?1:-1)*(18+Math.random()*22),-40,.5,{gv:230,w:2+Math.random(),h:1.8,dl:dl+ft});
+    }else if(season==='spring')fxSpawn('petal',px,py,(Math.random()-.5)*26,0,4,{gv:26,gy,sw:20,w:3,h:2,col:'#f7b6cf',vr:(Math.random()-.5)*5,dl,fz:26});
+    else fxSpawn('leaf',px,py,(Math.random()-.5)*26,0,4,{gv:30,gy,sw:20,w:5,h:2.7,col:col[i%col.length],vr:(Math.random()-.5)*5,dl,fz:26});
+  }
+  if(sq.st==='off'&&Math.random()<1/3&&squirrelOK(t)){
+    sq.st='wait';sq.k=k;sq.t0=NOW+650;sq.e=0;sq.mode=Math.random()<.65?0:1;sq.side=Math.random()<.5?-1:1;sq.dur=4000+Math.random()*2000;
+  }
+}
+function squirrelOK(t){
+  if(light.dark>.6||W8.rain>.5||W8.snow>.5)return false;
+  for(let i=0;i<cats.length;i++)if(Math.hypot(cats[i].x-t.x,cats[i].y-t.y)<40)return false;
+  return true;
+}
+// returns the sway angle while a tree is shaking, else null
+function shakeAng(k,x,y,s){
+  treeReg(k,x,y,s);
+  const t=TRS[k];if(!t.on)return null;
+  const el=(NOW-t.t0)/1000;
+  if(el>1.3){t.on=false;return null;}
+  ixBusy(120);
+  return t.dir*(REDUCED?.018:.05)*Math.sin(el*27)*Math.exp(-3.3*el);
+}
+ixAdd({id:'squirrel',tier:1,bounds:()=>sq.hit?[sq.ox-11*sq.s,sq.oy-38*sq.s,sq.ox+11*sq.s,sq.oy-4*sq.s]:null,el:true,
+  update(now){
+    if(sq.st==='off')return;
+    const t=TRS[sq.k],el=now-sq.t0;
+    if(sq.st==='wait'){if(el<0)return;sq.st='in';sq.t0=now;sq.born=now;return;}
+    ixBusy(150);
+    if(sq.st==='in'){const p=Math.min(1,el/420);sq.e=easeBack(p);if(p>=1){sq.st='look';sq.t0=now;}}
+    else if(sq.st==='look'){sq.e=1;if(el>=sq.dur){sq.st='out';sq.t0=now;sq.e0=1;}}
+    else{const p=Math.min(1,el/330);sq.e=sq.e0*(1-p*p);if(p>=1){sq.st='off';sq.hit=false;sq.e=0;return;}}
+    const lt=now-sq.born,w=REDUCED?.0012:.0019,ph=(lt%1700)/1700;
+    sq.look=Math.max(-1,Math.min(1,Math.sin(lt*w)*1.5));
+    sq.flick=REDUCED?0:ph<.2?Math.sin(ph/.2*6.283)*(1-ph/.2):0;
+    sq.s=t.s*.95;sq.d=sq.side;
+    const e=Math.min(1,sq.e);
+    if(sq.mode===0){sq.ox=t.x+sq.side*19*e*t.s;sq.oy=t.y-8*t.s;}
+    else{sq.ox=t.x+sq.side*14*t.s;sq.oy=t.y-(88+36*e)*t.s;}
+    sq.hit=e>.55&&sq.st!=='out';
+  },
+  onClick(){
+    const t=TRS[sq.k];if(!t)return;
+    fxSpawn('acorn',sq.ox+sq.d*6,sq.oy-14*sq.s,sq.d*(28+Math.random()*14),-70,6,{gv:420,gy:t.y+6+Math.random()*10,bn:2});
+    sq.st='out';sq.t0=NOW;sq.e0=Math.min(1,sq.e);sq.hit=false;ixBusy(1000);
+  }});
+function squirrelBehind(k,x,y){
+  if(sq.k!==k||sq.st==='off'||sq.st==='wait'||sq.e<.02)return;
+  g.save();
+  if(sq.mode===0){g.beginPath();if(sq.d>0)g.rect(x,y-220,120,300);else g.rect(x-120,y-220,120,300);g.clip();}
+  drawSquirrel(sq.ox,sq.oy,sq.d,sq.s,sq.look,sq.flick);
+  g.restore();
+}
+function drawSquirrel(ox,oy,d,sc,look,flick){
+  const w=snow(),body=w?'#9a8a7c':'#b9653b',dark=w?'#6d6259':'#8c4626',belly=w?'#d8cfc4':'#f0d6b0',tail=w?'#b5a798':'#d58450',ink='#2a1c16';
+  g.save();g.translate(ox,oy);g.scale(d*sc,sc);
+  for(let i=0;i<8;i++){const t=i/7,a=(.85+.85*t)*Math.PI+flick*.2*t,r=4.2+t*3.4,px=-3+15*Math.cos(a),py=-20+15*Math.sin(a);ell(px,py,r*1.05,r,i%2?body:lt(body,.08),false,a);}
+  for(let i=1;i<7;i++){const t=i/7,a=(.85+.85*t)*Math.PI+flick*.2*t,r=4.2+t*3.4;ell(-3+(15+r*.35)*Math.cos(a),-20+(15+r*.35)*Math.sin(a),r*.55,r*.45,tail,false,a);}
+  ell(-1,-10,7.6,10.5,body);ell(-4,-6,6,6.4,dark);ell(2.4,-10,4.4,7,belly);
+  const hx=2+look*2.2,hy=-27;
+  ell(hx-3.4,hy-6.4,2.1,3.4,body,false,-.3);ell(hx+3.2,hy-6.4,2.1,3.4,body,false,.3);
+  ell(hx-3.9,hy-10,1,2.5,dark,false,-.3);ell(hx+3.7,hy-10,1,2.5,dark,false,.3);
+  circ(hx,hy,6.3,body);
+  ell(hx+look*3.2+1.5,hy+2,3.6,2.8,belly);circ(hx+look*4.6+2.6,hy+.6,1,ink);
+  const ex=hx+look*3.2;
+  circ(ex+2.6,hy-1.6,1.2,ink);circ(ex+3,hy-2,.4,'#fff');
+  if(Math.abs(look)<.75){circ(ex-2.6,hy-1.6,1.2,ink);circ(ex-2.2,hy-2,.4,'#fff');}
+  ell(4.4,-12.5,1.9,1.5,dark);ell(7.4,-11.5,1.9,1.5,dark);
+  g.restore();
+}
 // ---------- dialogs: photobooks (art), notebook, postcards, note paper ----------
 if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be previewed
   DATA.notes=[
