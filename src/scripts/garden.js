@@ -107,7 +107,7 @@ const POLY={};for(const k in EDGES)POLY[k]=smooth(EDGES[k]);
 const STUBPOLY=STUBS.map(s=>smooth(s));
 const SEGS=[];[...Object.values(POLY),...STUBPOLY].forEach(pl=>{for(let i=0;i<pl.length-1;i++)SEGS.push([pl[i][0],pl[i][1],pl[i+1][0],pl[i+1][1]]);});
 function dPath(x,y){let m=1e9;for(const[a,b,c2,d]of SEGS){const dx=c2-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)));m=Math.min(m,Math.hypot(x-a-dx*t,y-b-dy*t));}return m;}
-const CLEAR=[[250,185,100],[182,215,62],[132,232,52],[210,470,125],[345,455,60],[765,472,92],[768,372,118],[590,495,45],[480,175,125],[480,350,55],[630,290,48]];
+const CLEAR=[[250,185,100],[182,215,62],[132,232,52],[210,470,125],[345,455,60],[765,472,92],[768,372,118],[590,495,45],[480,175,125],[480,350,55],[630,290,48],[428,528,32],[534,530,32]];
 const MELT=[];
 function free(x,y,pad=0){if(x<72||x>888||y<128||y>548)return false;if(dPath(x,y)<30+pad)return false;if(season==='spring')for(const[a,b,r]of MELT)if(Math.hypot((x-a)*.8,(y-b)*1.3)<r+pad)return false;for(const[a,b,r]of CLEAR)if(Math.hypot(x-a,y-b)<r+pad)return false;return true;}
 
@@ -202,14 +202,15 @@ function shrub(x,y,s,S){shadow(x+4,y+3,30*s,8*s);const r=rng(Math.round(x+y*3));
 function grass(x,y,s){const col='#c9b46a';for(let i=-3;i<=3;i++){const k=sway(x+i,.12);g.beginPath();g.moveTo(x+i*3,y);g.quadraticCurveTo(x+i*5+k*14,y-18*s,x+i*8+k*26,y-34*s-Math.abs(i)*3);g.strokeStyle=col;g.lineWidth=2;g.stroke();}}
 function mush(x,y,s){[[0,0,1],[12,4,.7]].forEach(([dx,dy,m])=>{rr(x+dx-3*m*s,y+dy-9*m*s,6*m*s,10*m*s,2,'#fbf3dc',false);ell(x+dx,y+dy-10*m*s,10*m*s,7*m*s,'#d9573f');circ(x+dx-3*m*s,y+dy-12*m*s,1.6*m*s,'#fff');});}
 function pumpFace(x,y,s,col){
+  y+=2.5*s;s*=1.25;
   [-1,1].forEach(k=>F(()=>{g.moveTo(x+k*8*s,y-10.5*s);g.lineTo(x+k*2.6*s,y-10.5*s);g.lineTo(x+k*5.3*s,y-16*s);g.closePath();},col,false));
   F(()=>{g.moveTo(x-9*s,y-8*s);g.lineTo(x-6*s,y-4.4*s);g.lineTo(x-3.4*s,y-6.4*s);g.lineTo(x,y-3.8*s);g.lineTo(x+3.4*s,y-6.4*s);g.lineTo(x+6*s,y-4.4*s);g.lineTo(x+9*s,y-8*s);g.quadraticCurveTo(x,y-10.5*s,x-9*s,y-8*s);g.closePath();},col,false);
 }
 function pumpkin(x,y,s=1,P=null){
-  const pe=P?(NOW-P.t0)/1000:9,pop=pe<.5?Math.exp(-pe*8)*Math.sin(pe*30)*(REDUCED?.3:1):0;
+  const pe=P?(NOW-P.t0)/1000:9,pop=pe<.5?Math.exp(-pe*8)*Math.sin(pe*30)*(REDUCED?.3:1.9):0;
   if(pop){g.save();g.translate(x,y);g.scale(1+.1*pop,1-.14*pop);g.translate(-x,-y);}
   shadow(x,y+2,17*s,5*s);ell(x-6*s,y-9*s,10*s,10*s,'#e8892f');ell(x+6*s,y-9*s,10*s,10*s,'#e8892f');ell(x,y-9*s,9*s,11*s,'#f09a3e');
-  if(P&&P.f>.01){const col=mix('#7a3a0a','#ffd25a',Math.min(1,.3+.7*light.dark)),a=g.globalAlpha;g.globalAlpha=a*P.f;
+  if(P&&P.f>.01){const col='#2a1004',a=g.globalAlpha;g.globalAlpha=a*P.f;
     pumpFace(x,y,s,col);g.globalAlpha=a;}
   rr(x-2*s,y-24*s,4*s,6*s,1,'#6a8a3a',false);
   if(pop)g.restore();
@@ -283,7 +284,7 @@ function plantSprite(px,py,dr,SW=140,SH=130,ax=70,ay=110){
 }
 const PL=[]; // plant list per season
 function populate(S){
-  PL.length=0;ixDrop('pump');pollClear();if(season==='autumn')SP.forEach(addPump);const r=rng(77);
+  PL.length=0;ixDrop('pump');PUMPS.length=0;pollClear();if(season==='autumn')SP.forEach(addPump);const r=rng(77);
   const bed={spring:['tulip','tulip','lav','big','poppy'],summer:['straw','straw','poppy','lav','straw'],autumn:['cloud','blue','cloud','blue','poppy'],winter:['shrub','agave','shrub','big','agave']}[season];
   const one={spring:['tulip','tulip','tulip','lav','hyd','agave','big','shrub'],summer:['sun','lav','lav','hyd','hyd','poppy','poppy','straw','straw','straw','agave','shrub'],autumn:['poppy','poppy','cloud','cloud','cloud','blue','blue','blue','agave','mush'],winter:['shrub','shrub','shrub','agave','grass','big']}[season];
   const hy=['#8c6bd8','#b79af0','#d977b5','#6b8ae0'];
@@ -296,9 +297,8 @@ function populate(S){
     return !placed.some(q=>Math.hypot(q.x-x,(q.y-y)*1.2)<(gp&&q.g===gp?(bry(k)||big(k)?30:22):Math.max(d0,q.d)));};
   const add=(k,px,py,s,fl,gp)=>{
     placed.push({x:px,y:py,d:dd(k),g:gp});
-    const P_=k==='pump'?addPump({x:px,y:py,s:.8,lit:0,f:0,t0:-1e9,busy:false}):null;
-    const dr={tulip:()=>tulip(px,py,s,fl),lav:()=>lavender(px,py,s,hy[Math.floor(px)%4]),hyd:()=>hydrangea(px,py,s,hy[Math.floor(px)%4]),agave:()=>agave(px,py,s*1.1,season==='autumn'?'#4f8a78':S.leaf[1]),big:()=>bigleaf(px,py,s,S.leaf[Math.floor(px)%3]),shrub:()=>shrub(px,py,s,S),sun:()=>sunflower(px,py,s),poppy:()=>poppy(px,py,s,fl),grass:()=>grass(px,py,s),mush:()=>mush(px,py,s),pump:()=>pumpkin(px,py,.8,P_),cloud:()=>cloudberry(px,py,s*.62),straw:()=>strawberry(px,py,s*.72),blue:()=>blueberry(px,py,s*.9)}[k];
-    const spr=plantSprite(px,py,pollWrap(k,px,py,s,dr));PL.push([py,P_?()=>spr(P_.busy):spr]);};
+    const dr={tulip:()=>tulip(px,py,s,fl),lav:()=>lavender(px,py,s,hy[Math.floor(px)%4]),hyd:()=>hydrangea(px,py,s,hy[Math.floor(px)%4]),agave:()=>agave(px,py,s*1.1,season==='autumn'?'#4f8a78':S.leaf[1]),big:()=>bigleaf(px,py,s,S.leaf[Math.floor(px)%3]),shrub:()=>shrub(px,py,s,S),sun:()=>sunflower(px,py,s),poppy:()=>poppy(px,py,s,fl),grass:()=>grass(px,py,s),mush:()=>mush(px,py,s),cloud:()=>cloudberry(px,py,s*.62),straw:()=>strawberry(px,py,s*.72),blue:()=>blueberry(px,py,s*.9)}[k];
+    const spr=plantSprite(px,py,pollWrap(k,px,py,s,dr));PL.push([py,spr]);};
   const sc=()=>.85+r()*.6,flo=()=>S.flowers.length?S.flowers[Math.floor(r()*S.flowers.length)]:'#fff';
   // a few "beds" of 2-3 of one kind, the rest are loose singles
   let n=0,gid=0;
@@ -720,42 +720,66 @@ const me={x:480,y:445,dir:1,step:0,face:'down'};
 const PX=h=>'rgb('+[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)).join(',')+')';
 const SWEATER=['#fbf3dc','#f2705a','#fbf3dc','#2fa39a','#fbf3dc','#f2c23e','#fbf3dc','#f59ac0'].map(PX);
 const AV={hair:PX('#7a4a2e'),hairD:PX('#52301d'),hairL:PX('#8f5a38'),skin:PX('#f9bf95'),skinD:PX('#d8885c'),ink:PX('#2a2833'),pants:PX('#1f4d2e'),cuff:PX('#2fa39a'),collar:PX('#f2705a'),shoe:PX('#2b2a33'),mouth:PX('#ab633b'),tie:PX('#1f7f78')};
+// autumn outfit: chunky knitted sweater (ribs, cable, ribbed hem/cuffs, roll neck) and a striped wool scarf
+const KN={wool:PX('#e3a834'),rib:PX('#b4781c'),hi:PX('#f6d476'),band:PX('#c88f28'),rust:PX('#c9512b'),rustD:PX('#9a3a1d'),cream:PX('#fbf3dc')};
+function knitLines(bx,w,y0,y1,col,lw,step=3){g.beginPath();for(let lx=bx+step*.5+1;lx<bx+w-1;lx+=step){g.moveTo(lx,y0);g.lineTo(lx,y1);}g.strokeStyle=col;g.lineWidth=lw;g.lineCap='round';g.stroke();}
+function knitCable(cx,y0,y1){g.beginPath();for(const m of[1,-1]){g.moveTo(cx+m*1.7,y0);for(let yy=y0,k=1;yy<y1;yy+=3.4,k++)g.lineTo(cx+(k%2?-m:m)*1.7,yy+3.4);}g.strokeStyle=KN.hi;g.lineWidth=1.3;g.lineJoin='round';g.lineCap='round';g.stroke();}
+function knitTorso(bx,Y,w,r,cable){
+  rr(bx+w/2-7,Y-43.5,14,6,2.5,KN.band,false);
+  rr(bx-.5,Y-37.5,w+1,21.5,r,KN.wool,false);
+  knitLines(bx,w,Y-34,Y-21,KN.rib,.9);
+  if(cable)knitCable(bx+w/2,Y-35,Y-21);
+  rr(bx-.5,Y-20.5,w+1,4.6,2,KN.band,false);knitLines(bx,w,Y-19.6,Y-17.2,KN.rib,1,2.4);
+}
+function knitArm(ax,Y,swing,w){
+  rr(ax-w/2-.8,Y-33.5+swing,w+1.6,15.5,3.4,KN.wool,false);knitLines(ax-w/2-.8,w+1.6,Y-30+swing,Y-22+swing,KN.rib,.9,2.7);
+  rr(ax-w/2-1.1,Y-20.3+swing,w+2.2,3.8,1.7,KN.band,false);knitLines(ax-w/2-1.1,w+2.2,Y-19.4+swing,Y-17.6+swing,KN.rib,.9,2.2);
+}
+function scarfBand(bx,Y,w){rr(bx,Y-42,w,7.5,3.6,KN.rust,false);rr(bx+1,Y-37.4,w-2,2.2,1.1,KN.rustD,false);line(bx+2,Y-39.6,bx+w-2,Y-39.6,KN.cream,1.1);}
+function scarfTail(ax,bx,Y,len,o){
+  F(()=>{g.moveTo(ax,Y-38);g.lineTo(bx,Y-38);g.lineTo(bx+o+.6,Y-38+len);g.lineTo(ax+o-.4,Y-38+len);g.closePath();},KN.rust,false);
+  const t=(len-3.5)/len;line(ax+o*t,Y-41.5+len,bx+o*t+.4,Y-41.5+len,KN.cream,1.2);line(ax+o-.2,Y-38.6+len,bx+o+.4,Y-38.6+len,KN.rustD,1.6);
+}
+const windK=()=>1+Math.min(liveWeather.wind,40)/25;
 function player(){
-  const mv=me.step>0,ph=me.step/4,bob=mv?Math.abs(Math.sin(ph))*3:0,sw=mv?Math.sin(ph):0,x=me.x,Y=me.y-bob,y=me.y,f=me.face,s=me.dir,A=AV,side=f==='side',back=f==='up';
+  const mv=me.step>0,ph=me.step/4,bob=mv?Math.abs(Math.sin(ph))*3:0,sw=mv?Math.sin(ph):0,x=me.x,Y=me.y-bob,y=me.y,f=me.face,s=me.dir,A=AV,side=f==='side',back=f==='up',au=season==='autumn',wk=au?windK():0;
   shadow(x,y+2,15,5);
   const stripes=(bx,by,w,h,r)=>{g.save();g.beginPath();g.roundRect(bx,by,w,h,r);g.clip();for(let k=0,yy=Y-37;yy<by+h;k++,yy+=3){if(yy+3<=by)continue;g.fillStyle=SWEATER[k%8];g.fillRect(bx,yy,w,3);}g.restore();};
   const pony=(bx,by,tx,ty)=>{F(()=>{g.moveTo(bx-4,by);g.quadraticCurveTo(bx-5+(tx-bx)*.5,(by+ty)/2,tx,ty);g.quadraticCurveTo(bx+5+(tx-bx)*.5,(by+ty)/2,bx+4,by);g.closePath();},A.hair,false);
     line(bx,by+3,(bx+tx)/2+(tx-bx)*.1,(by+ty)/2,A.hairD,1.5);rr(bx-4.2,by-1.6,8.4,3.2,1.6,A.tie,false);};
-  const arm=(ax,swing,w=6)=>{stripes(ax-w/2,Y-33+swing,w,15,3);rr(ax-w/2-.5,Y-20+swing,w+1,3.4,1.5,A.cuff,false);circ(ax,Y-14+swing,3.1,A.skin);};
+  const arm=(ax,swing,w=6)=>{if(au){knitArm(ax,Y,swing,w);circ(ax,Y-14+swing,3.1,A.skin);return;}stripes(ax-w/2,Y-33+swing,w,15,3);rr(ax-w/2-.5,Y-20+swing,w+1,3.4,1.5,A.cuff,false);circ(ax,Y-14+swing,3.1,A.skin);};
   // legs: alternate lift, and a stride in profile
   [-1,1].forEach(k=>{const lift=mv?Math.max(0,Math.sin(ph+(k>0?Math.PI:0)))*3:0,lx=side?x-1+k*sw*5:x+k*4.5;
     rr(lx-3.5,Y-18,7,y-2-lift-(Y-18),3,A.pants,false);ell(lx+(side?s*1.5:0),y-2-lift,4.6,2.6,A.shoe);});
   if(side){
     pony(x-s*10,Y-62,x-s*20-sw*s*3,Y-30);                                    // ponytail behind, swinging
+    if(au)scarfTail(x-s*10.5,x-s*5,Y,15,-s*(2+(mv?3:0)+sw*1.2+sway(x,1.4)*wk));
     arm(x-s*sw*4,sw*1.5,6);
-    stripes(x-7,Y-37,14,21,6);rr(x-7,Y-20,14,3,1.5,A.cuff,false);
+    if(au)knitTorso(x-7,Y,14,6,true);else{stripes(x-7,Y-37,14,21,6);rr(x-7,Y-20,14,3,1.5,A.cuff,false);}
     circ(x+s,Y-56,13,A.skin);
     ell(x-s*4,Y-59,12,12.5,A.hair);ell(x+s*3,Y-66,10,5.5,A.hair);ell(x+s*5,Y-62.5,8,3.2,A.hair);
-    rr(x+s*1-3,Y-43,6,4,2,A.collar,false);
+    if(au)scarfBand(x-8,Y,16);else rr(x+s*1-3,Y-43,6,4,2,A.collar,false);
     circ(x+s*8,Y-52,1.8,A.ink);circ(x+s*8.6,Y-52.7,.6,'#fff');ell(x+s*5,Y-46,3,2.1,'rgba(244,132,92,.7)');line(x+s*8,Y-44,x+s*11,Y-44.5,A.mouth,1.4);
     arm(x+s*sw*4,-sw*1.5,6);
   }else if(back){
     arm(x-13.5,sw*1.5);arm(x+13.5,-sw*1.5);
-    stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
+    if(au){knitTorso(x-10,Y,20,7,true);scarfTail(x+3.5,x+9,Y,15,2+sw*.8+sway(x,1.6)*wk);}else{stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);}
     ell(x,Y-57,14.5,14,A.hair);ell(x,Y-66,8,3,A.hairL);
     [-8,-3,3,8].forEach(o=>line(x+o,Y-66,x+o*.9,Y-50,A.hairD,1.3));
+    if(au)scarfBand(x-10.5,Y,21);
     pony(x,Y-63,x+sw*2.5,Y-27);
   }else{
     ell(x+12,Y-44,4.4,10,A.hair);                                            // ponytail peeking behind the shoulder
     arm(x-13.5,sw*1.5);arm(x+13.5,-sw*1.5);
-    stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
-    F(()=>{g.moveTo(x-5,Y-38);g.lineTo(x,Y-33);g.lineTo(x+5,Y-38);g.closePath();},A.skin,false);rr(x-6,Y-39,12,2.5,1.2,A.collar,false);
+    if(au)knitTorso(x-10,Y,20,7,true);else{stripes(x-10,Y-37,20,21,7);rr(x-10,Y-20,20,3,1.5,A.cuff,false);
+    F(()=>{g.moveTo(x-5,Y-38);g.lineTo(x,Y-33);g.lineTo(x+5,Y-38);g.closePath();},A.skin,false);rr(x-6,Y-39,12,2.5,1.2,A.collar,false);}
     circ(x,Y-55,13.5,A.skin);
     ell(x,Y-63,15,9.5,A.hair);[-9,-3,3,9].forEach((o,i)=>ell(x+o,Y-60+(i%2)*1.2,5,4,A.hair));ell(x,Y-69,7,2.2,A.hairL);
     ell(x-14.5,Y-51,3,11,A.hair);ell(x+14.5,Y-51,3,11,A.hair);
     ell(x+5,Y-73,5,3.6,A.hair);rr(x+1.2,Y-71.4,7.6,2.6,1.3,A.tie,false);                  // top of the ponytail and its tie
     [-1,1].forEach(k=>{circ(x+k*5.2,Y-51,1.9,A.ink);circ(x+k*5.2+.6,Y-51.7,.6,'#fff');ell(x+k*9.5,Y-46,3.1,2.2,'rgba(244,132,92,.7)');});
     line(x-2,Y-45,x+2,Y-45,A.mouth,1.4);
+    if(au){scarfBand(x-10,Y,20);scarfTail(x-8.2,x-2.8,Y,15,sw*1.2+sway(x,1)*wk*.8);circ(x-5,Y-36.5,3.4,KN.rust);}
   }
 }
 
@@ -1058,10 +1082,10 @@ function draw(){
     [160,()=>house(250,160,S)],[108,()=>cachedTree(590,122,.9,S,2)],[392,()=>cachedTree(72,392,1.15,S,3)],[515,()=>cachedTree(95,525,1.1,S,4)],[285,()=>cachedTree(872,285,1.05,S,5)],
     [178,()=>shed(480,178,S)],[398,()=>clothesline(S)],
     [212,()=>table(182,212,S)],[230,()=>chair(132,230,S)],[478,()=>easel(762,478,S)],
-    [490,()=>glasshouse(210,478,S)],[484,()=>gardenLamp(312,484)],[505,()=>mailbox(590,505,S)],    [490,()=>{if(season==='autumn'){leafPile(420,420,S);leafPile(880,370,S);pumpkin(650,430,1,SP[0]);pumpkin(672,438,.8,SP[1]);}}],
+    [490,()=>glasshouse(210,478,S)],[484,()=>gardenLamp(312,484)],[505,()=>mailbox(590,505,S)],    [490,()=>{if(season==='autumn'){leafPile(420,420,S);leafPile(880,370,S);}}],
     [290,()=>{if(snow())snowman(630,290);}],
     [me.y,()=>player()],
-  ].concat(PL,cats.map(c=>[c.y+1,()=>drawKitty(c)]),BE).sort((a,b)=>a[0]-b[0]);
+  ].concat(PL,season==='autumn'?SP.map(p=>[p.y,()=>pumpkin(p.x,p.y,p.s,p)]):[],cats.map(c=>[c.y+1,()=>drawKitty(c)]),BE).sort((a,b)=>a[0]-b[0]);
   things.forEach(o=>o[1]());
   fxDraw();
   // back fence peeking (only a hint, mostly hidden by foliage)
@@ -1340,15 +1364,16 @@ function fxDraw(){
 }
 
 // pumpkins: click toggles a carved face with a candle glow that grows with the dark
-const PUMPS=[],SP=[{x:650,y:430,s:1},{x:672,y:438,s:.8}].map(p=>({...p,lit:0,f:0,t0:-1e9,busy:false}));
+const PUMPS=[],SP=[{x:298,y:178,s:1},{x:319,y:184,s:.8},{x:283,y:190,s:.6},{x:337,y:181,s:.6},{x:428,y:530,s:1},{x:410,y:533,s:.65},{x:534,y:531,s:1},{x:552,y:535,s:.65}].map(p=>({...p,lit:0,f:0,t0:-1e9,busy:false}));
 function addPump(p){PUMPS.push(p);
-  ixAdd({id:'pumpkin',group:'pump',tier:1,r:[p.x-19*p.s,p.y-25*p.s,p.x+19*p.s,p.y+4],el:true,spark:[p.x,p.y-28*p.s],
-    onClick(){p.lit=1-p.lit;p.t0=NOW;ixBusy(1200);},
+  ixAdd({id:'pumpkin',group:'pump',tier:1,c:[p.x,p.y-9*p.s,28],spark:[p.x,p.y-28*p.s],
+    onClick(){p.lit=1-p.lit;p.t0=NOW;ixBusy(1200);
+      for(let i=fxN(10);i>0;i--)fxSpawn('petal',p.x+(Math.random()-.5)*10*p.s,p.y-14*p.s,(Math.random()-.5)*90,-30-Math.random()*50,.5+Math.random()*.4,{gv:110,col:p.lit?'#ffd25a':'#ffb347',w:1.7,h:1.7});},
     update(now,dt){const d=p.lit-p.f;p.f=Math.abs(d)<.004?p.lit:p.f+d*(1-Math.exp(-dt/.14));p.busy=p.f!==p.lit||now-p.t0<500;if(p.busy)ixBusy(100);}});
   return p;}
 function pumpGlow(){for(let i=0;i<PUMPS.length;i++){const p=PUMPS[i];if(p.f<.01)continue;
-  const R=(30+14*light.dark)*p.s,fl=REDUCED?1:1+.06*Math.sin(TS/7+p.x);g.globalAlpha=Math.min(1,p.f*(.25+.6*light.dark)*fl);g.drawImage(warmSprite,p.x-R,p.y-10*p.s-R*.8,R*2,R*1.6);
-  g.globalAlpha=p.f*(.35+.65*light.dark);pumpFace(p.x,p.y,p.s,'#ffe27a');}}
+  const e=(NOW-p.t0)/1000,bu=e<.8?Math.exp(-e*4)*(REDUCED?.4:1):0,R=(34+14*light.dark+22*bu)*p.s,fl=REDUCED?1:1+.06*Math.sin(TS/7+p.x);g.globalAlpha=Math.min(1,p.f*(.5+.5*light.dark+.5*bu)*fl);g.drawImage(warmSprite,p.x-R,p.y-10*p.s-R*.8,R*2,R*1.6);
+  g.globalAlpha=Math.min(1,p.f*(.2+.8*light.dark+.6*bu));pumpFace(p.x,p.y,p.s,'#ffe27a');}}
 // lights: click flips the house or the garden lamp between on and off; auto (follows the dark) again when that matches the darkness
 const LT={house:{mode:0,cur:-1,sz:1,dim:1},lamp:{mode:0,cur:-1,sz:1,dim:1}};
 const autoGlow=()=>light.dark>.12?Math.min(1,(light.dark-.12)/.5):0;
