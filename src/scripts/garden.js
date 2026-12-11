@@ -345,13 +345,14 @@ function easel(x,y,S){
   [[-48,16],[54,-96+90]].forEach(()=>{});
 }
 function clothesline(S){
-  const x1=655,x2=880,y0=326;
+  const x1=655,x2=880,y0=326,lb=clBounce();
   for(const x of[x1,x2]){shadow(x,y0+72,12,4);rr(x-5,y0-6,10,78,3,'#8a6244',false);circ(x,y0-8,6,'#b8864f');}
-  g.beginPath();g.moveTo(x1,y0);g.quadraticCurveTo((x1+x2)/2,y0+24,x2,y0);g.strokeStyle='#efe6d0';g.lineWidth=3;g.stroke();
+  g.beginPath();g.moveTo(x1,y0);g.quadraticCurveTo((x1+x2)/2,y0+24+lb,x2,y0);g.strokeStyle='#efe6d0';g.lineWidth=3;g.stroke();
   const washes=[['#f4a6a0','#fbd5a0','#ffe9c8'],['#a6d6e8','#d8f0c8','#bfe3f2'],['#c9b3f0','#f7d0e4','#e8ddff'],['#f2d27a','#e8a07a','#fbe6b0'],['#9bd6b8','#a6d6e8','#d5f0e0']];
-  washes.forEach((w,i)=>{const t=(i+.5)/washes.length,px=x1+(x2-x1)*t,py=y0+24*2*t*(1-t)+1;
-    g.save();g.translate(px,py);g.rotate(sway(i*9,.08));rr(-18,2,36,46,2,'#fffdf3');g.fillStyle=w[2];g.fillRect(-15,5,30,40);g.globalAlpha=.8;ell(-3,17,13,9,w[0]);ell(5,32,14,10,w[1]);g.globalAlpha=1;rr(-9,-3,5,10,1,'#e8705a',false);rr(4,-3,5,10,1,'#e8705a',false);g.restore();
+  washes.forEach((w,i)=>{const t=(i+.5)/washes.length,px=x1+(x2-x1)*t,py=y0+(24+lb)*2*t*(1-t)+1;
+    g.save();g.translate(px,py);g.rotate(sway(i*9,.08)+clSwing(i));rr(-18,2,36,46,2,'#fffdf3');g.fillStyle=w[2];g.fillRect(-15,5,30,40);g.globalAlpha=.8;ell(-3,17,13,9,w[0]);ell(5,32,14,10,w[1]);g.globalAlpha=1;rr(-9,-3,5,10,1,'#e8705a',false);rr(4,-3,5,10,1,'#e8705a',false);g.restore();
     if(weather==='none'||weather==='sun'){const dy=(T*0.6+i*17)%40;if(dy<24)circ(px+Math.sin(i)*8,py+48+dy,1.7,'rgba(143,208,232,'+(1-dy/24)+')');}});
+  clSock();
 }
 // ceramics glasshouse
 function gardenLamp(x,y){
@@ -1396,6 +1397,32 @@ function meltOverlay(S){
     drawPatch(P,S,Math.max(0,u));ixBusy(100);}
 }
 if(import.meta.env?.DEV)window.__scn={PATCH,MELT,get cache(){return cache;}};
+
+// clothesline: a click starts a gust; each piece swings with a damped angle on top of sway(), the line bounces, and a sock may come loose
+const cl={t0:-1e9,amp:0,dir:1};
+const sk={on:false,x:0,y:0,gy:0,vy:0,age:0,land:0,col:'#e8705a'};
+const clE=()=>(NOW-cl.t0)/1000;
+function clSwing(i){const e=clE();if(e>3.5||!cl.amp)return 0;
+  return cl.amp*Math.exp(-e*1.4)*Math.min(1,e*10)*(Math.sin(e*7.2-i*.8)*.8+cl.dir*.35*Math.exp(-e*1.5));}
+function clBounce(){const e=clE();if(e>2.5||!cl.amp)return 0;return cl.amp*16*Math.exp(-e*2.2)*Math.sin(e*11);}
+function clSock(){
+  if(!sk.on)return;
+  const fade=sk.land>3.5?Math.max(0,1-(sk.land-3.5)):1,fl=sk.land?0:Math.sin(sk.age*5);
+  g.save();g.globalAlpha=fade;g.translate(sk.x,sk.y);g.scale(1.4,1.4);g.rotate(sk.land?1.25:fl*.7);
+  rr(-2.5,-6,5,9,1.5,sk.col,false);ell(2.5,3,5,2.6,sk.col);rr(-2.5,-6,5,2,0,'#fffdf3',false);g.restore();
+}
+ixAdd({id:'clothesline',tier:2,r:[650,318,886,392],spark:[768,316],
+  update(now,dt){
+    if(clE()<3.5)ixBusy(100);
+    if(!sk.on)return;
+    sk.age+=dt;
+    if(!sk.land){sk.vy=Math.min(sk.vy+150*dt,60);sk.x+=Math.sin(sk.age*5)*26*dt;sk.y+=sk.vy*dt;if(sk.y>=sk.gy){sk.y=sk.gy;sk.land=.001;}ixBusy(100);}
+    else{sk.land+=dt;if(sk.land>3.5)ixBusy(100);if(sk.land>4.5)sk.on=false;}},
+  onClick(){
+    cl.t0=NOW;cl.amp=REDUCED?.18:.5;cl.dir=Math.random()<.5?-1:1;ixBusy(3600);
+    if(!sk.on&&!REDUCED){const t=(Math.floor(Math.random()*5)+.5)/5;
+      sk.on=true;sk.x=655+225*t+6;sk.y=326+48*t*(1-t)+30;sk.gy=388+Math.random()*8;sk.vy=-25;sk.age=0;sk.land=0;sk.col=['#e8705a','#6fb6d8','#f2c23e','#9b6fd6'][Math.floor(Math.random()*4)];}}});
+if(import.meta.env?.DEV)window.__cl=cl;
 // ---------- dialogs: photobooks (art), notebook, postcards, note paper ----------
 if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be previewed
   DATA.notes=[
