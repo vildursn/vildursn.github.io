@@ -288,7 +288,7 @@ function populate(S){
   const one={spring:['tulip','tulip','tulip','lav','hyd','agave','big','shrub'],summer:['sun','lav','lav','hyd','hyd','poppy','poppy','straw','straw','straw','agave','shrub'],autumn:['poppy','poppy','cloud','cloud','cloud','blue','blue','blue','agave','mush'],winter:['shrub','shrub','shrub','agave','grass','big']}[season];
   const hy=['#8c6bd8','#b79af0','#d977b5','#6b8ae0'];
   const big=k=>k==='blue'||k==='hyd'||k==='shrub'||k==='sun',bry=k=>k==='cloud'||k==='blue'||k==='straw',dd=k=>bry(k)?42:big(k)?34:30;
-  const placed=[[590,122,70,0],[72,392,60,0],[95,525,60,0],[872,285,60,0],[345,520,64,0],[590,440,56,0]].map(([x,y,d])=>({x,y,d,g:0}));
+  const placed=[[590,122,70,0],[72,392,60,0],[95,525,60,0],[872,285,60,0],[72,332,64,0],[95,465,64,0],[872,225,64,0],[345,520,64,0],[590,440,56,0]].map(([x,y,d])=>({x,y,d,g:0}));
   if(season==='autumn')SP.forEach(p=>placed.push({x:p.x,y:p.y,d:44,g:0}));
   const ok=(x,y,k,gp)=>{if(!free(x,y,12))return false;
     if((Math.hypot((x-510)/150,(y-500)/75)<1||(x>680&&y<310))&&r()<.85)return false;
