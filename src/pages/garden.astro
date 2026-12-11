@@ -164,10 +164,25 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
   <script type="application/json" id="garden-data" set:html={JSON.stringify(data)} />
 </Base>
 
+<script is:inline>
+  try {
+    var c = localStorage.getItem('garden-toolbar-collapsed');
+    if (!(c === null ? innerWidth < 700 : c === '1')) document.documentElement.classList.add('gt-ph');
+  } catch (e) {}
+</script>
+
 <script>
   import '../scripts/garden.js';
-  if (import.meta.env.DEV) import('../scripts/garden-toolbar.js');
+  import('../scripts/garden-toolbar.js');
 </script>
+
+<style is:global>
+  html.gt-ph body::before {
+    content: '';
+    display: block;
+    height: 40px;
+  }
+</style>
 
 <style>
   .sr-only {
