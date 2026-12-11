@@ -611,10 +611,7 @@ function shed(x,yb,S){
   if(snow())snowTop(roof,8);
   // weather vane
   line(x,wt-46,x,wt-66,'#4a4f5a',2);const va=Math.sin(T/90)*.8;g.save();g.translate(x,wt-62);g.scale(Math.cos(va),1);F(()=>{g.moveTo(-14,-2);g.lineTo(8,-2);g.lineTo(8,-6);g.lineTo(16,0);g.lineTo(8,6);g.lineTo(8,2);g.lineTo(-14,2);g.closePath();},'#e8a43c',false);g.restore();
-  // double door with cross braces
-  rr(x-26,wt+16,52,64,3,'#f4ead2',false);rr(x-23,wt+19,23,61,2,'#e0963c',false);rr(x+0,wt+19,23,61,2,'#e8a43c',false);
-  [[x-23],[x]].forEach(([dx])=>{line(dx+2,wt+23,dx+21,wt+76,'rgba(110,60,10,.45)',2.2);line(dx+21,wt+23,dx+2,wt+76,'rgba(110,60,10,.45)',2.2);});
-  line(x,wt+19,x,yb,'rgba(90,50,10,.5)',2);circ(x-5,wt+52,2.4,'#f4ead2');circ(x+5,wt+52,2.4,'#f4ead2');
+  shedDoor(x,wt,yb);
   // little window + plant on the left
   const wx=x-47,wy=wt+24;rr(wx-12,wy-2,24,26,2,'#f4ead2',false);rr(wx-9,wy+1,18,20,1,'#a9dce6',false);line(wx,wy+1,wx,wy+21,'#f4ead2',2);line(wx-9,wy+11,wx+9,wy+11,'#f4ead2',2);ell(wx-4,wy+7,2,5,'rgba(255,255,255,.4)',false);
   // stone step
@@ -1423,6 +1420,68 @@ ixAdd({id:'clothesline',tier:2,r:[650,318,886,392],spark:[768,316],
     if(!sk.on&&!REDUCED){const t=(Math.floor(Math.random()*5)+.5)/5;
       sk.on=true;sk.x=655+225*t+6;sk.y=326+48*t*(1-t)+30;sk.gy=388+Math.random()*8;sk.vy=-25;sk.age=0;sk.land=0;sk.col=['#e8705a','#6fb6d8','#f2c23e','#9b6fd6'][Math.floor(Math.random()*4)];}}});
 if(import.meta.env?.DEV)window.__cl=cl;
+
+// shed: click opens/closes the double door (eased, in memory); the cosy interior is drawn live only while open
+const shd={want:0,p:0};
+function shedClosedDoor(x,wt,yb){
+  rr(x-23,wt+19,23,61,2,'#e0963c',false);rr(x,wt+19,23,61,2,'#e8a43c',false);
+  [[x-23],[x]].forEach(([dx])=>{line(dx+2,wt+23,dx+21,wt+76,'rgba(110,60,10,.45)',2.2);line(dx+21,wt+23,dx+2,wt+76,'rgba(110,60,10,.45)',2.2);});
+  line(x,wt+19,x,yb,'rgba(90,50,10,.5)',2);circ(x-5,wt+52,2.4,'#f4ead2');circ(x+5,wt+52,2.4,'#f4ead2');
+}
+function miniPot(cx,by,w,h,col){F(()=>{g.moveTo(cx-w/2,by-h);g.lineTo(cx+w/2,by-h);g.lineTo(cx+w*.36,by);g.lineTo(cx-w*.36,by);g.closePath();},col,false);rr(cx-w/2-.8,by-h-1.8,w+1.6,2.4,1,lt(col,.12),false);}
+function shedInside(ox,oy){
+  g.save();g.beginPath();g.rect(ox,oy,46,61);g.clip();
+  g.fillStyle='#4a3626';g.fillRect(ox,oy,46,61);
+  for(let i=1;i<7;i++)line(ox+i*6.6,oy,ox+i*6.6,oy+61,'rgba(20,10,5,.35)',1);
+  g.fillStyle='#6b4e33';g.fillRect(ox,oy+56,46,5);line(ox,oy+56,ox+46,oy+56,'rgba(20,10,5,.4)',1);
+  const fl=REDUCED?0:Math.sin(T/5)*.05+Math.sin(T/13)*.04;
+  g.globalAlpha=.75+fl;g.drawImage(warmSprite,ox+19-30,oy+12-30,60,60);g.globalAlpha=1;
+  rr(ox+1,oy+24,24,3,1,'#b3824f',false);line(ox+4,oy+27,ox+4,oy+31,'#8a6244',1.6);line(ox+22,oy+27,ox+22,oy+31,'#8a6244',1.6);
+  rr(ox+1,oy+42,24,3,1,'#b3824f',false);line(ox+4,oy+45,ox+4,oy+49,'#8a6244',1.6);line(ox+22,oy+45,ox+22,oy+49,'#8a6244',1.6);
+  miniPot(ox+7,oy+24,11,7,'#c8683f');miniPot(ox+7,oy+19.5,10,7,'#d7794a');miniPot(ox+7,oy+15,9,6.5,'#c8683f');miniPot(ox+14,oy+24,8,6,'#b85a36');
+  rr(ox+19.5,oy+19,4,5,1,'#dcd2b8',false);rr(ox+19.8,oy+18,3.4,1.6,.5,'#8a6244',false);
+  // sleeping cat, only its tail swishes
+  const sw=REDUCED?0:Math.sin(T/30)*1.6;
+  ell(ox+11,oy+38.5,8,3.8,'#f0a860');ell(ox+7,oy+36.5,3,1,'#e08a3c');circ(ox+4.5,oy+39,3.2,'#f0a860');
+  F(()=>{g.moveTo(ox+2.5,oy+37);g.lineTo(ox+2.8,oy+34.2);g.lineTo(ox+4.8,oy+36);},'#f0a860',false);line(ox+3,oy+39.4,ox+5.4,oy+39.4,'#3b2a28',.9);
+  g.beginPath();g.moveTo(ox+18,oy+39.5);g.quadraticCurveTo(ox+25,oy+38,ox+24.2+sw,oy+49.5);g.strokeStyle='#f0a860';g.lineWidth=2.6;g.lineCap='round';g.stroke();
+  circ(ox+24.2+sw,oy+49.5,1.4,'#e08a3c');
+  // watering can and soil bag on the floor
+  rr(ox+4,oy+49,11,8,1.5,'#6fa8a0',false);line(ox+15,oy+52,ox+21,oy+47.5,'#6fa8a0',2);ell(ox+21.5,oy+47,2,1.2,'#8fc2ba');
+  g.beginPath();g.moveTo(ox+5,oy+50);g.quadraticCurveTo(ox+8,oy+44,ox+13,oy+49);g.strokeStyle='#6fa8a0';g.lineWidth=1.6;g.stroke();
+  rr(ox+31,oy+42,13,15,3,'#b98d5a',false);ell(ox+37.5,oy+41.5,5,2,'#a67a48');rr(ox+34,oy+47,7,5,1,'#f4ead2',false);ell(ox+37.5,oy+49.5,1.6,1,'#6fa04a');
+  // rake and spade hanging on the back wall
+  line(ox+30,oy+2,ox+30,oy+30,'#b88d57',2.2);line(ox+25.5,oy+30,ox+34.5,oy+30,'#8a949c',2.2);for(let i=0;i<4;i++)line(ox+26+i*2.8,oy+30,ox+26+i*2.8,oy+34,'#8a949c',1);
+  line(ox+39,oy+2,ox+39,oy+25,'#b88d57',2.2);rr(ox+35,oy+25,8,2.4,1,'#b88d57',false);rr(ox+35.5,oy+26,7,10,2.5,'#a8b4bc',false);
+  // lantern
+  line(ox+19,oy,ox+19,oy+6,'#2a2a2e',1);rr(ox+16,oy+6,6,9,1.5,'#2a2a2e',false);rr(ox+17,oy+7.5,4,6,1,'#ffe39a',false);F(()=>{g.moveTo(ox+15.5,oy+6.3);g.lineTo(ox+19,oy+3.6);g.lineTo(ox+22.5,oy+6.3);},'#2a2a2e',false);
+  g.restore();
+}
+function shedDoor(x,wt,yb){
+  rr(x-26,wt+16,52,64,3,'#f4ead2',false);
+  const p=shd.p;
+  if(p<.003){shedClosedDoor(x,wt,yb);return;}
+  shedInside(x-23,wt+19);
+  const a=smoothStep(p)*1.42,ca=Math.cos(a),sa=Math.sin(a),ps=2.2*sa;
+  for(const[xh,dir,col]of[[x-23,1,'#e0963c'],[x+23,-1,'#e8a43c']]){
+    const mp=(u,v)=>{const t=wt+19-ps*u,b=wt+80+ps*u*.5;return[xh+dir*u*23*ca,t+(b-t)*v];};
+    const q=[mp(0,0),mp(1,0),mp(1,1),mp(0,1)];
+    F(()=>{g.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)g.lineTo(q[i][0],q[i][1]);g.closePath();},mix(col,'#3a2a1a',.3*sa),false);
+    const br=(u0,v0,u1,v1)=>{const A=mp(u0,v0),B=mp(u1,v1);line(A[0],A[1],B[0],B[1],'rgba(110,60,10,.45)',2.2);};
+    br(.09,.07,.91,.93);br(.91,.07,.09,.93);
+    const e0=mp(1,0),e1=mp(1,1);line(e0[0],e0[1],e1[0],e1[1],'rgba(70,40,10,.6)',1.6);
+    const k=mp(.78,.54);circ(k[0],k[1],2.4*(.5+.5*ca),'#f4ead2');}
+}
+ixAdd({id:'shed',tier:2,r:[418,98,542,182],spark:[480,90],
+  update(now,dt){const d=shd.want-shd.p;if(d){shd.p+=Math.sign(d)*Math.min(Math.abs(d),dt/(REDUCED?.25:.6));ixBusy(100);}},
+  draw(){
+    const a=Math.min(1,(light.dark-.12)/.5)*smoothStep(shd.p*1.4);if(a<=.01)return;
+    const fl=REDUCED?1:1+.05*Math.sin(T/5)+.03*Math.sin(T/13);
+    g.globalAlpha=.8*a*fl;g.drawImage(warmSprite,476-46,129-38,92,76);
+    g.globalAlpha=.3*a;g.drawImage(warmSprite,480-40,186-9,80,18);
+    g.globalAlpha=a;circ(476,129,1.8,'#fff3c4');g.globalAlpha=1;},
+  onClick(){shd.want=shd.want?0:1;ixBusy(800);}});
+if(import.meta.env?.DEV)window.__shd=shd;
 // ---------- dialogs: photobooks (art), notebook, postcards, note paper ----------
 if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be previewed
   DATA.notes=[
