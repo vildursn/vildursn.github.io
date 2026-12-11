@@ -1,4 +1,5 @@
-import type { Artwork } from './art';
+import { fill } from './gallery';
+import { loadArtworks, type Artwork } from './art';
 
-// Images for the watercolour photobook in the garden. Place files in public/watercolours/ and list them here.
-export const watercolours: Artwork[] = [];
+// Built from the files in src/gallery/watercolours/ (see the README there).
+export const watercolours: Artwork[] = fill([], () => loadArtworks('watercolours'));

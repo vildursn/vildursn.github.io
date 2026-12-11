@@ -2,6 +2,9 @@
 import Base from '../layouts/Base.astro';
 import Slideshow from '../components/Slideshow.astro';
 import { artworks } from '../data/art';
+import { galleryReady } from '../data/gallery';
+
+await galleryReady();
 ---
 
 <Base title="Art" description="Art by Vilde Gjærum">
