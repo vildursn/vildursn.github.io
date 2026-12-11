@@ -284,19 +284,30 @@ function plantSprite(px,py,dr,SW=140,SH=130,ax=70,ay=110){
 const PL=[]; // plant list per season
 function populate(S){
   PL.length=0;ixDrop('pump');pollClear();if(season==='autumn')SP.forEach(addPump);const r=rng(77);
-  const kinds={spring:['tulip','tulip','tulip','lav','hyd','agave','big','big','shrub'],summer:['sun','lav','lav','hyd','hyd','poppy','poppy','straw','straw','straw','straw','agave','big','shrub'],autumn:['poppy','poppy','cloud','cloud','cloud','blue','blue','blue','big','agave','mush','mush','shrub','pump'],winter:['shrub','shrub','shrub','agave','grass','grass','grass','big']}[season];
+  const bed={spring:['tulip','tulip','lav','big','poppy'],summer:['straw','straw','poppy','lav','straw'],autumn:['cloud','blue','cloud','blue','poppy'],winter:['shrub','agave','shrub','big','agave']}[season];
+  const one={spring:['tulip','tulip','tulip','lav','hyd','agave','big','shrub'],summer:['sun','lav','lav','hyd','hyd','poppy','poppy','straw','straw','straw','agave','shrub'],autumn:['poppy','poppy','cloud','cloud','cloud','blue','blue','blue','agave','mush'],winter:['shrub','shrub','shrub','agave','grass','big']}[season];
   const hy=['#8c6bd8','#b79af0','#d977b5','#6b8ae0'];
-  let n=0;
-  while(PL.length<92&&n++<4000){const x=48+r()*864,y=100+r()*470;if(!free(x,y,12))continue;
-    // keep the entrance and the top-right corner airy: only rarely allow plants there
-    if((Math.hypot((x-510)/150,(y-500)/75)<1||(x>680&&y<310))&&r()<.85)continue;const k=kinds[Math.floor(r()*kinds.length)],s=.8+r()*.7,fl=S.flowers.length?S.flowers[Math.floor(r()*S.flowers.length)]:'#fff';
-    // clump: 2-3 of same kind
-    const m=(k==='shrub'||k==='hyd'||k==='sun'||k==='blue')?1:1+Math.floor(r()*3);
-    const mm=(k==='cloud'||k==='straw')?1+Math.floor(r()*2.4):Math.min(m,2), sp=(k==='cloud'||k==='straw')?30:38;
-    for(let i=0;i<mm;i++){const px=x+(r()-.5)*sp,py=y+(r()-.5)*14;
-      const P_=k==='pump'?addPump({x:px,y:py,s:.8,lit:0,f:0,t0:-1e9,busy:false}):null;
-      const dr={tulip:()=>tulip(px,py,s,fl),lav:()=>lavender(px,py,s,hy[Math.floor(px)%4]),hyd:()=>hydrangea(px,py,s,hy[Math.floor(px)%4]),agave:()=>agave(px,py,s*1.1,season==='autumn'?'#4f8a78':S.leaf[1]),big:()=>bigleaf(px,py,s,S.leaf[Math.floor(px)%3]),shrub:()=>shrub(px,py,s,S),sun:()=>sunflower(px,py,s),poppy:()=>poppy(px,py,s,fl),grass:()=>grass(px,py,s),mush:()=>mush(px,py,s),pump:()=>pumpkin(px,py,.8,P_),cloud:()=>cloudberry(px,py,s*.62),straw:()=>strawberry(px,py,s*.72),blue:()=>blueberry(px,py,s*.9)}[k];
-      const spr=plantSprite(px,py,pollWrap(k,px,py,s,dr));PL.push([py,P_?()=>spr(P_.busy):spr]);}}
+  const big=k=>k==='blue'||k==='hyd'||k==='shrub'||k==='sun',bry=k=>k==='cloud'||k==='blue'||k==='straw',dd=k=>bry(k)?42:big(k)?34:30;
+  const placed=[[590,122,70,0],[72,392,60,0],[95,525,60,0],[872,285,60,0],[72,332,64,0],[95,465,64,0],[872,225,64,0],[345,520,64,0],[590,440,56,0]].map(([x,y,d])=>({x,y,d,g:0}));
+  if(season==='autumn')SP.forEach(p=>placed.push({x:p.x,y:p.y,d:44,g:0}));
+  const ok=(x,y,k,gp)=>{if(!free(x,y,12))return false;
+    if((Math.hypot((x-510)/150,(y-500)/75)<1||(x>680&&y<310))&&r()<.85)return false;
+    const d0=dd(k);
+    return !placed.some(q=>Math.hypot(q.x-x,(q.y-y)*1.2)<(gp&&q.g===gp?(bry(k)||big(k)?30:22):Math.max(d0,q.d)));};
+  const add=(k,px,py,s,fl,gp)=>{
+    placed.push({x:px,y:py,d:dd(k),g:gp});
+    const P_=k==='pump'?addPump({x:px,y:py,s:.8,lit:0,f:0,t0:-1e9,busy:false}):null;
+    const dr={tulip:()=>tulip(px,py,s,fl),lav:()=>lavender(px,py,s,hy[Math.floor(px)%4]),hyd:()=>hydrangea(px,py,s,hy[Math.floor(px)%4]),agave:()=>agave(px,py,s*1.1,season==='autumn'?'#4f8a78':S.leaf[1]),big:()=>bigleaf(px,py,s,S.leaf[Math.floor(px)%3]),shrub:()=>shrub(px,py,s,S),sun:()=>sunflower(px,py,s),poppy:()=>poppy(px,py,s,fl),grass:()=>grass(px,py,s),mush:()=>mush(px,py,s),pump:()=>pumpkin(px,py,.8,P_),cloud:()=>cloudberry(px,py,s*.62),straw:()=>strawberry(px,py,s*.72),blue:()=>blueberry(px,py,s*.9)}[k];
+    const spr=plantSprite(px,py,pollWrap(k,px,py,s,dr));PL.push([py,P_?()=>spr(P_.busy):spr]);};
+  const sc=()=>.85+r()*.6,flo=()=>S.flowers.length?S.flowers[Math.floor(r()*S.flowers.length)]:'#fff';
+  // a few "beds" of 2-3 of one kind, the rest are loose singles
+  let n=0,gid=0;
+  for(let b=0;b<5;b++){const k=bed[b],m=2+(r()<.45?1:0),fl=flo(),s=sc();gid++;
+    let cx=0,cy=0,t=0;while(t++<80){cx=60+r()*840;cy=120+r()*440;if(ok(cx,cy,k,0))break;}if(t>80)continue;
+    add(k,cx,cy,s,fl,gid);
+    for(let i=1,tr=0;i<m&&tr<40;tr++){const px=cx+(r()-.5)*84,py=cy+(r()-.5)*30;if(ok(px,py,k,gid)){add(k,px,py,s*(.9+r()*.2),fl,gid);i++;}}}
+  while(PL.length<64&&n++<4000){const x=48+r()*864,y=100+r()*470,k=one[Math.floor(r()*one.length)];if(!ok(x,y,k,0))continue;
+    add(k,x,y,sc(),flo(),0);}
 }
 
 // ---------- trees ----------
