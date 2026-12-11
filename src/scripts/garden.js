@@ -610,7 +610,7 @@ function shed(x,yb,S){
   g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=2;g.beginPath();g.moveTo(x-hw-14,wt+9);g.lineTo(x,wt-45);g.lineTo(x+hw+14,wt+9);g.stroke();
   if(snow())snowTop(roof,8);
   // weather vane
-  line(x,wt-46,x,wt-66,'#4a4f5a',2);const va=Math.sin(T/90)*.8;g.save();g.translate(x,wt-62);g.scale(Math.cos(va),1);F(()=>{g.moveTo(-14,-2);g.lineTo(8,-2);g.lineTo(8,-6);g.lineTo(16,0);g.lineTo(8,6);g.lineTo(8,2);g.lineTo(-14,2);g.closePath();},'#e8a43c',false);g.restore();
+  line(x,wt-46,x,wt-66,'#4a4f5a',2);g.save();g.translate(x,wt-62);{const a=vane.a+(REDUCED?0:Math.sin(T/90)*.1),c=Math.cos(a);g.scale(Math.abs(c)<.07?.07*(c<0?-1:1):c,1);const ar=(dx,dy)=>{g.moveTo(-14+dx,-2+dy);g.lineTo(8+dx,-2+dy);g.lineTo(8+dx,-6+dy);g.lineTo(16+dx,dy);g.lineTo(8+dx,6+dy);g.lineTo(8+dx,2+dy);g.lineTo(-14+dx,2+dy);g.closePath();};F(()=>ar(0,0),'#e8a43c',false);if(snow())snowTop(ar,2.5);}g.restore();
   shedDoor(x,wt,yb);
   // little window + plant on the left
   const wx=x-47,wy=wt+24;rr(wx-12,wy-2,24,26,2,'#f4ead2',false);rr(wx-9,wy+1,18,20,1,'#a9dce6',false);line(wx,wy+1,wx,wy+21,'#f4ead2',2);line(wx-9,wy+11,wx+9,wy+11,'#f4ead2',2);ell(wx-4,wy+7,2,5,'rgba(255,255,255,.4)',false);
@@ -1482,6 +1482,20 @@ ixAdd({id:'shed',tier:2,r:[418,98,542,182],spark:[480,90],
     g.globalAlpha=a;circ(476,129,1.8,'#fff3c4');g.globalAlpha=1;},
   onClick(){shd.want=shd.want?0:1;ixBusy(800);}});
 if(import.meta.env?.DEV)window.__shd=shd;
+// weather vane on the shed roof: a click whips it around, drag slows it, then a damped spring settles it on a heading (drawn in shed())
+const vane={a:.35,w:0,tgt:.35,ret:0};
+ixAdd({id:'vane',tier:1,r:[454,10,506,62],el:true,spark:[480,10],
+  update(now,dt){
+    if(vane.w){
+      if(Math.abs(vane.w)>(REDUCED?1:1.6)&&!vane.ret)vane.w*=Math.exp(-(REDUCED?2.2:1.6)*dt);
+      else{vane.ret=1;const t=vane.tgt+6.283*Math.round((vane.a-vane.tgt)/6.283);vane.w+=((t-vane.a)*(REDUCED?30:55)-vane.w*(REDUCED?9:5.5))*dt;
+        if(Math.abs(t-vane.a)<.004&&Math.abs(vane.w)<.05){vane.a=vane.tgt;vane.w=0;vane.ret=0;return;}}
+      vane.a+=vane.w*dt;ixBusy(100);}},
+  onClick(){
+    if(!vane.w){vane.tgt=(Math.random()<.5?0:Math.PI)+(Math.random()-.5)*1.4;vane.w=REDUCED?14:30;}
+    else{vane.w=Math.min(46,Math.abs(vane.w)+(REDUCED?8:16));vane.ret=0;}
+    ixBusy(300);}});
+if(import.meta.env?.DEV)window.__vane=vane;
 // ---------- dialogs: photobooks (art), notebook, postcards, note paper ----------
 if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be previewed
   DATA.notes=[
