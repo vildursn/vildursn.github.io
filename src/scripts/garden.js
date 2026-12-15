@@ -1779,10 +1779,15 @@ function shedInside(ox,oy){
   // watering can and soil bag on the floor
   rr(ox+4,oy+49,11,8,1.5,'#6fa8a0',false);line(ox+15,oy+52,ox+21,oy+47.5,'#6fa8a0',2);ell(ox+21.5,oy+47,2,1.2,'#8fc2ba');
   g.beginPath();g.moveTo(ox+5,oy+50);g.quadraticCurveTo(ox+8,oy+44,ox+13,oy+49);g.strokeStyle='#6fa8a0';g.lineWidth=1.6;g.stroke();
-  rr(ox+31,oy+42,13,15,3,'#b98d5a',false);ell(ox+37.5,oy+41.5,5,2,'#a67a48');rr(ox+34,oy+47,7,5,1,'#f4ead2',false);ell(ox+37.5,oy+49.5,1.6,1,'#6fa04a');
+  // desk with an old beige monitor; the screen glows more in the dark
+  rr(ox+26,oy+44,19,2.6,1,'#b3824f',false);line(ox+28,oy+46.5,ox+28,oy+57,'#8a6244',1.6);line(ox+43,oy+46.5,ox+43,oy+57,'#8a6244',1.6);
+  g.globalAlpha=.18+.3*light.dark;circ(ox+36,oy+37,12,'#b5e08a');g.globalAlpha=1;
+  rr(ox+30,oy+32,12,11,1.6,'#d9cfb4',false);rr(ox+31.4,oy+33.5,9.2,7.4,1,'#2c4a2e',false);
+  rr(ox+32.4,oy+35,2,2,.4,'#9bd17a',false);rr(ox+35.4,oy+35,2,2,.4,'#9bd17a',false);rr(ox+35.4,oy+37.4,5,1.6,.4,'#9bd17a',false);
+  rr(ox+33.5,oy+43,5,1.2,.4,'#c3b898',false);rr(ox+30,oy+44.2,12,1.3,.6,'#c9bfa4',false);
   // rake and spade hanging on the back wall
-  line(ox+30,oy+2,ox+30,oy+30,'#b88d57',2.2);line(ox+25.5,oy+30,ox+34.5,oy+30,'#8a949c',2.2);for(let i=0;i<4;i++)line(ox+26+i*2.8,oy+30,ox+26+i*2.8,oy+34,'#8a949c',1);
-  line(ox+39,oy+2,ox+39,oy+25,'#b88d57',2.2);rr(ox+35,oy+25,8,2.4,1,'#b88d57',false);rr(ox+35.5,oy+26,7,10,2.5,'#a8b4bc',false);
+  line(ox+30,oy+2,ox+30,oy+22,'#b88d57',2.2);line(ox+25.5,oy+22,ox+34.5,oy+22,'#8a949c',2.2);for(let i=0;i<4;i++)line(ox+26+i*2.8,oy+22,ox+26+i*2.8,oy+26,'#8a949c',1);
+  line(ox+39,oy+2,ox+39,oy+17,'#b88d57',2.2);rr(ox+35,oy+17,8,2.4,1,'#b88d57',false);rr(ox+35.5,oy+18,7,9,2.5,'#a8b4bc',false);
   // lantern
   line(ox+19,oy,ox+19,oy+6,'#2a2a2e',1);rr(ox+16,oy+6,6,9,1.5,'#2a2a2e',false);rr(ox+17,oy+7.5,4,6,1,'#ffe39a',false);F(()=>{g.moveTo(ox+15.5,oy+6.3);g.lineTo(ox+19,oy+3.6);g.lineTo(ox+22.5,oy+6.3);},'#2a2a2e',false);
   g.restore();
@@ -1828,6 +1833,7 @@ ixAdd({id:'shed',tier:2,r:[418,98,542,182],spark:[480,90],
     g.globalAlpha=.3*a;g.drawImage(warmSprite,480-40,186-9,80,18);
     g.globalAlpha=a;circ(476,129,1.8,'#fff3c4');g.globalAlpha=1;},
   onClick(){shd.want=shd.want?0:1;ixBusy(800);}});
+ixAdd({id:'shed-pc',tier:1,r:[484,146,502,166],spark:[493,144],enabled:()=>shd.p>.97,onClick:()=>openPc()});
 for(let i=0;i<6;i++)ixAdd({id:'hobby'+i,tier:1,bounds:()=>HBR[i]||null,onClick:()=>openHobby(i)});
 if(import.meta.env?.DEV)window.__shd=shd;
 // ---------- pollinators: click a flower and nearby bees (summer) or butterflies (spring) fly over for a visit ----------
@@ -2041,9 +2047,18 @@ function hbStep(d){const n=Math.min(6,hbList().length);if(n<2)return;hbI=(hbI+d+
 function openHobby(i){if(!hbList().length)return;hbI=i;hbShow();openDlg(hbD);}
 wireDlg(hbD,()=>hbStep(-1),()=>hbStep(1));
 hbNav[0].addEventListener('click',()=>hbStep(-1));hbNav[1].addEventListener('click',()=>hbStep(1));
+const pcDlg=document.getElementById('snake-pc'),pcCanvas=pcDlg.querySelector('canvas'),pcScore=pcDlg.querySelector('.score');
+let snakeGame=null;
+function openPc(){
+  openDlg(pcDlg);pcCanvas.focus({preventScroll:true});
+  import('./snake.js').then(m=>{if(!pcDlg.open||snakeGame)return;snakeGame=m.createSnake({canvas:pcCanvas,scoreEl:pcScore,reduced:REDUCED});snakeGame.start();});
+}
+wireDlg(pcDlg,()=>{},()=>{});
+pcDlg.addEventListener('close',()=>{if(snakeGame){snakeGame.destroy();snakeGame=null;}});
+pcDlg.querySelectorAll('.dpad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(snakeGame)snakeGame.steer(b.dataset.d);}));
 // keyboard and screen reader route to the same places the canvas offers
-const GX=document.getElementById('garden-actions'),GX_LABEL={notes:['Open the notebook','Åpne notatboken'],glass:['Open the ceramics','Åpne keramikken'],paint:['Open the watercolours','Åpne akvarellene'],mail:['Open the postcards','Åpne postkortene'],research:['Open research','Åpne forskning'],outreach:['Open outreach','Åpne formidling'],about:['Open about me','Åpne om meg'],contact:['Open contact','Åpne kontakt'],shed:['Open the shed','Åpne skuret'],hobby:['View the hobby photos','Se hobbybildene']};
-const gxActions=[...LM.map(l=>[l.id,()=>activate(l)]),['shed',()=>IX.find(i=>i.id==='shed').onClick()],['hobby',()=>openHobby(0)]];
+const GX=document.getElementById('garden-actions'),GX_LABEL={notes:['Open the notebook','Åpne notatboken'],glass:['Open the ceramics','Åpne keramikken'],paint:['Open the watercolours','Åpne akvarellene'],mail:['Open the postcards','Åpne postkortene'],research:['Open research','Åpne forskning'],outreach:['Open outreach','Åpne formidling'],about:['Open about me','Åpne om meg'],contact:['Open contact','Åpne kontakt'],shed:['Open the shed','Åpne skuret'],hobby:['View the hobby photos','Se hobbybildene'],pc:['Play Snake on the shed PC','Play Snake on the shed PC']};
+const gxActions=[...LM.map(l=>[l.id,()=>activate(l)]),['shed',()=>IX.find(i=>i.id==='shed').onClick()],['hobby',()=>openHobby(0)],['pc',()=>{shd.want=1;ixBusy(800);openPc();}]];
 const gxBtns=gxActions.map(([id,run])=>{const li=document.createElement('li'),b=mkEl('button');b.type='button';b.addEventListener('click',()=>{if(!modalOpen)run();});li.append(b);GX.append(li);return[id,b];});
 const gxLabel=()=>{const n=document.documentElement.lang==='no'?1:0;gxBtns.forEach(([id,b])=>{b.textContent=GX_LABEL[id][n];});};
 gxLabel();document.addEventListener('langchange',gxLabel);
