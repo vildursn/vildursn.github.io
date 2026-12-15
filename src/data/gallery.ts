@@ -6,10 +6,10 @@ const IMG = /\.(jpe?g|png|webp|avif|gif)$/i;
 const TXT = /\.(txt|md)$/i;
 
 const images = import.meta.glob<ImageMetadata>(
-  '/src/gallery/*/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP,AVIF,GIF}',
+  '/src/gallery/**/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP,AVIF,GIF}',
   { eager: true, import: 'default' },
 );
-const texts = import.meta.glob<string>('/src/gallery/*/*.{txt,md,TXT,MD}', {
+const texts = import.meta.glob<string>('/src/gallery/**/*.{txt,md,TXT,MD}', {
   eager: true,
   query: '?raw',
   import: 'default',

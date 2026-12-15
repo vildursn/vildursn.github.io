@@ -1727,23 +1727,40 @@ function shedInside(ox,oy){
   line(ox+19,oy,ox+19,oy+6,'#2a2a2e',1);rr(ox+16,oy+6,6,9,1.5,'#2a2a2e',false);rr(ox+17,oy+7.5,4,6,1,'#ffe39a',false);F(()=>{g.moveTo(ox+15.5,oy+6.3);g.lineTo(ox+19,oy+3.6);g.lineTo(ox+22.5,oy+6.3);},'#2a2a2e',false);
   g.restore();
 }
+const HB_SEASONS=['spring','summer','autumn','winter'],HBR=[],HBI=new Map();
+function hbList(){const i=HB_SEASONS.indexOf(season);for(const d of[0,1,3,2]){const l=DATA.hobbies[HB_SEASONS[(i+d)%4]];if(l&&l.length)return l;}return[];}
+function hbImg(it){let im=HBI.get(it.thumb);if(!im){im=new Image();im.decoding='async';im.src=it.thumb;HBI.set(it.thumb,im);}return im.naturalWidth?im:null;}
+function hbPhoto(it,i,cx,cy,sx,flat){
+  const k=Math.min(15/it.w,13/it.h),w=it.w*k,h=it.h*k,rot=(((i*37)%11)-5)*.035,im=hbImg(it);
+  g.save();g.translate(cx,cy);g.rotate(rot);g.scale(sx,1);
+  g.fillStyle='rgba(0,0,0,.25)';g.fillRect(-w/2-.5,-h/2+.6,w+3,h+3);
+  g.fillStyle='#fffaf0';g.fillRect(-w/2-1.5,-h/2-1.5,w+3,h+3);
+  if(im)g.drawImage(im,-w/2,-h/2,w,h);else{g.fillStyle='#d9cdb4';g.fillRect(-w/2,-h/2,w,h);}
+  if(i%2){g.fillStyle='rgba(255,226,130,.85)';g.fillRect(-4,-h/2-3.6,8,4.2);}
+  else{circ(0,-h/2-.5,1.5,'#d8483a');circ(-.4,-h/2-.9,.5,'#fff');}
+  g.restore();
+  if(flat)HBR[i]=[cx-w/2-3,cy-h/2-4,cx+w/2+3,cy+h/2+3];
+}
 function shedDoor(x,wt,yb){
   rr(x-26,wt+16,52,64,3,'#f4ead2',false);
-  const p=shd.p;
+  const p=shd.p;HBR.length=0;
   if(p<.003){shedClosedDoor(x,wt,yb);return;}
   shedInside(x-23,wt+19);
-  const a=smoothStep(p)*1.42,ca=Math.cos(a),sa=Math.sin(a),ps=2.2*sa;
-  for(const[xh,dir,col]of[[x-23,1,'#e0963c'],[x+23,-1,'#e8a43c']]){
+  const a=smoothStep(p)*Math.PI,ca=Math.cos(a),sa=Math.sin(a),ps=2.2*sa,inner=a>1.5708,L=hbList().slice(0,6);
+  [[x-23,1,'#e0963c',0],[x+23,-1,'#e8a43c',1]].forEach(([xh,dir,col,side])=>{
     const mp=(u,v)=>{const t=wt+19-ps*u,b=wt+80+ps*u*.5;return[xh+dir*u*23*ca,t+(b-t)*v];};
     const q=[mp(0,0),mp(1,0),mp(1,1),mp(0,1)];
-    F(()=>{g.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)g.lineTo(q[i][0],q[i][1]);g.closePath();},mix(col,'#3a2a1a',.3*sa),false);
-    const br=(u0,v0,u1,v1)=>{const A=mp(u0,v0),B=mp(u1,v1);line(A[0],A[1],B[0],B[1],'rgba(110,60,10,.45)',2.2);};
-    br(.09,.07,.91,.93);br(.91,.07,.09,.93);
+    F(()=>{g.moveTo(q[0][0],q[0][1]);for(let i=1;i<4;i++)g.lineTo(q[i][0],q[i][1]);g.closePath();},inner?mix(col,'#5a3a1a',.28):mix(col,'#3a2a1a',.3*sa),false);
+    if(inner){for(let j=1;j<4;j++){const A=mp(j/4,0),B=mp(j/4,1);line(A[0],A[1],B[0],B[1],'rgba(60,30,5,.25)',1);}
+      const mine=L.map((it,i)=>[it,i]).filter(([,i])=>i%2===side);
+      mine.forEach(([it,i],j)=>{const c=mp(.5+(((i*13)%7)-3)*.035,(j+.5)/mine.length*.86+.07);hbPhoto(it,i,c[0],c[1],Math.abs(ca),p>.98);});}
+    else{const br=(u0,v0,u1,v1)=>{const A=mp(u0,v0),B=mp(u1,v1);line(A[0],A[1],B[0],B[1],'rgba(110,60,10,.45)',2.2);};
+      br(.09,.07,.91,.93);br(.91,.07,.09,.93);}
     const e0=mp(1,0),e1=mp(1,1);line(e0[0],e0[1],e1[0],e1[1],'rgba(70,40,10,.6)',1.6);
-    const k=mp(.78,.54);circ(k[0],k[1],2.4*(.5+.5*ca),'#f4ead2');}
+    if(!inner){const k=mp(.78,.54);circ(k[0],k[1],2.4*(.5+.5*ca),'#f4ead2');}});
 }
 ixAdd({id:'shed',tier:2,r:[418,98,542,182],spark:[480,90],
-  update(now,dt){const d=shd.want-shd.p;if(d){shd.p+=Math.sign(d)*Math.min(Math.abs(d),dt/(REDUCED?.25:.6));ixBusy(100);}},
+  update(now,dt){const d=shd.want-shd.p;if(d&&REDUCED)shd.p=shd.want;else if(d){shd.p+=Math.sign(d)*Math.min(Math.abs(d),dt/(REDUCED?.25:.6));ixBusy(100);}},
   draw(){
     const a=Math.min(1,(light.dark-.12)/.5)*smoothStep(shd.p*1.4);if(a<=.01)return;
     const fl=REDUCED?1:1+.05*Math.sin(T/5)+.03*Math.sin(T/13);
@@ -1751,6 +1768,7 @@ ixAdd({id:'shed',tier:2,r:[418,98,542,182],spark:[480,90],
     g.globalAlpha=.3*a;g.drawImage(warmSprite,480-40,186-9,80,18);
     g.globalAlpha=a;circ(476,129,1.8,'#fff3c4');g.globalAlpha=1;},
   onClick(){shd.want=shd.want?0:1;ixBusy(800);}});
+for(let i=0;i<6;i++)ixAdd({id:'hobby'+i,tier:1,bounds:()=>HBR[i]||null,onClick:()=>openHobby(i)});
 if(import.meta.env?.DEV)window.__shd=shd;
 // ---------- pollinators: click a flower and nearby bees (summer) or butterflies (spring) fly over for a visit ----------
 // Bees and butterflies carry a visit state v: 0 free, 1 flying in, 2 hovering, 3 leaving. Temporary visitors live in the same arrays (tmp; off while unused) and fly in from the edge when too few are near.
@@ -1956,9 +1974,16 @@ ppD.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;
   const done=()=>{b.textContent=b.dataset.done;setTimeout(()=>{b.textContent=b.dataset.label;},1500);};
   navigator.clipboard.writeText(a.textContent).then(done,()=>{getSelection().selectAllChildren(a);done();});});
 function openGallery(id){if(id==='postcards')openPostcards();else if(id==='notes')openNotebook();else openPhotobook(id);}
+const hbD=document.getElementById('hobby'),hbPic=hbD.querySelector('img'),hbCap=hbD.querySelector('figcaption'),hbCount=hbD.querySelector('.count'),hbNav=hbD.querySelectorAll('.nav');
+let hbI=0;
+function hbShow(){const l=hbList().slice(0,6),it=l[hbI];hbPic.src=it.src;hbPic.alt=it.alt||'';hbCap.textContent=it.caption||'';hbCount.textContent=l.length>1?(hbI+1)+' / '+l.length:'';hbNav.forEach(b=>b.hidden=l.length<2);}
+function hbStep(d){const n=Math.min(6,hbList().length);if(n<2)return;hbI=(hbI+d+n)%n;hbShow();}
+function openHobby(i){if(!hbList().length)return;hbI=i;hbShow();openDlg(hbD);}
+wireDlg(hbD,()=>hbStep(-1),()=>hbStep(1));
+hbNav[0].addEventListener('click',()=>hbStep(-1));hbNav[1].addEventListener('click',()=>hbStep(1));
 // keyboard and screen reader route to the same places the canvas offers
-const GX=document.getElementById('garden-actions'),GX_LABEL={notes:['Open the notebook','Åpne notatboken'],glass:['Open the ceramics','Åpne keramikken'],paint:['Open the watercolours','Åpne akvarellene'],mail:['Open the postcards','Åpne postkortene'],research:['Open research','Åpne forskning'],outreach:['Open outreach','Åpne formidling'],about:['Open about me','Åpne om meg'],contact:['Open contact','Åpne kontakt'],shed:['Open the shed','Åpne skuret']};
-const gxActions=[...LM.map(l=>[l.id,()=>activate(l)]),['shed',()=>IX.find(i=>i.id==='shed').onClick()]];
+const GX=document.getElementById('garden-actions'),GX_LABEL={notes:['Open the notebook','Åpne notatboken'],glass:['Open the ceramics','Åpne keramikken'],paint:['Open the watercolours','Åpne akvarellene'],mail:['Open the postcards','Åpne postkortene'],research:['Open research','Åpne forskning'],outreach:['Open outreach','Åpne formidling'],about:['Open about me','Åpne om meg'],contact:['Open contact','Åpne kontakt'],shed:['Open the shed','Åpne skuret'],hobby:['View the hobby photos','Se hobbybildene']};
+const gxActions=[...LM.map(l=>[l.id,()=>activate(l)]),['shed',()=>IX.find(i=>i.id==='shed').onClick()],['hobby',()=>openHobby(0)]];
 const gxBtns=gxActions.map(([id,run])=>{const li=document.createElement('li'),b=mkEl('button');b.type='button';b.addEventListener('click',()=>{if(!modalOpen)run();});li.append(b);GX.append(li);return[id,b];});
 const gxLabel=()=>{const n=document.documentElement.lang==='no'?1:0;gxBtns.forEach(([id,b])=>{b.textContent=GX_LABEL[id][n];});};
 gxLabel();document.addEventListener('langchange',gxLabel);
