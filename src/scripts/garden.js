@@ -637,9 +637,9 @@ function shed(x,yb,S){
   if(snow())snowTop(roof,8);
   // weather vane
   line(x,wt-46,x,wt-66,'#4a4f5a',2);g.save();g.translate(x,wt-62);{const a=vane.a+(REDUCED?0:Math.sin(T/90)*.1),c=Math.cos(a);g.scale(Math.abs(c)<.07?.07*(c<0?-1:1):c,1);const ar=(dx,dy)=>{g.moveTo(-14+dx,-2+dy);g.lineTo(8+dx,-2+dy);g.lineTo(8+dx,-6+dy);g.lineTo(16+dx,dy);g.lineTo(8+dx,6+dy);g.lineTo(8+dx,2+dy);g.lineTo(-14+dx,2+dy);g.closePath();};F(()=>ar(0,0),'#e8a43c',false);if(snow())snowTop(ar,2.5);}g.restore();
-  shedDoor(x,wt,yb);
   // little window + plant on the left
   const wx=x-47,wy=wt+24;rr(wx-12,wy-2,24,26,2,'#f4ead2',false);rr(wx-9,wy+1,18,20,1,'#a9dce6',false);line(wx,wy+1,wx,wy+21,'#f4ead2',2);line(wx-9,wy+11,wx+9,wy+11,'#f4ead2',2);ell(wx-4,wy+7,2,5,'rgba(255,255,255,.4)',false);
+  shedDoor(x,wt,yb);
   // stone step
   rr(x-34,yb-1,68,7,3,'#cdbd96',false);if(snow())snowTop(shRR(x-34,yb-1,68,7,3),3);
 }
