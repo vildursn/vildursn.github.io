@@ -178,6 +178,21 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     </div>
   </dialog>
 
+  <dialog id="snake-pc" aria-modal="true" aria-labelledby="snake-title">
+    <h2 id="snake-title" class="sr-only">Snake</h2>
+    <button type="button" class="x" aria-label="Close">&times;</button>
+    <div class="crt">
+      <canvas width="160" height="160" tabindex="0" aria-label="Snake game screen. Use the arrow keys or WASD."></canvas>
+    </div>
+    <p class="score" aria-live="polite"></p>
+    <div class="dpad">
+      <button type="button" data-d="up" aria-label="Up">&#9650;</button>
+      <button type="button" data-d="left" aria-label="Left">&#9664;</button>
+      <button type="button" data-d="right" aria-label="Right">&#9654;</button>
+      <button type="button" data-d="down" aria-label="Down">&#9660;</button>
+    </div>
+  </dialog>
+
   <script type="application/json" id="garden-data" set:html={JSON.stringify(data)} />
 </Base>
 
@@ -275,6 +290,65 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
   #photobook {
     touch-action: pan-y;
   }
+
+  #snake-pc {
+    touch-action: none;
+    width: min(92vw, 400px);
+    background: #d9cfb4;
+    color: #3b3426;
+    text-align: center;
+    border-radius: 18px;
+  }
+
+  #snake-pc .x {
+    color: #3b3426;
+    border-color: rgba(59, 52, 38, 0.4);
+  }
+
+  .crt {
+    width: min(100%, 320px);
+    margin: 0.4rem auto 0.6rem;
+    padding: 14px;
+    border-radius: 16px;
+    background: #2a2a28;
+    box-shadow: inset 0 0 0 3px #1a1a18, inset 0 0 18px rgba(0, 0, 0, 0.6);
+  }
+
+  .crt canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    image-rendering: pixelated;
+    border-radius: 8px;
+    outline-offset: 3px;
+  }
+
+  #snake-pc .score {
+    margin: 0 0 0.6rem;
+    min-height: 2.6em;
+    font-family: monospace;
+  }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 48px);
+    grid-template-areas: '. up .' 'left . right' '. down .';
+    gap: 4px;
+    justify-content: center;
+  }
+
+  .dpad button {
+    min-width: 48px;
+    height: 48px;
+    color: #3b3426;
+    border-color: rgba(59, 52, 38, 0.45);
+    touch-action: none;
+  }
+
+  .dpad [data-d='up'] { grid-area: up; }
+  .dpad [data-d='left'] { grid-area: left; }
+  .dpad [data-d='right'] { grid-area: right; }
+  .dpad [data-d='down'] { grid-area: down; }
 
   #hobby {
     touch-action: pan-y;
