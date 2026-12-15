@@ -714,7 +714,6 @@ function snowman(x,y){
   // footprints in front
   [[-16,12],[-6,18],[8,12],[18,19]].forEach(([dx,dy])=>ell(x+dx*s,y+dy*s*.6,4,2,'#cfe0f0'));
 }
-function leafPile(x,y,S){shadow(x,y+3,26,7);for(let i=0;i<24;i++){const a=i*2.4,d=(i%7)*3.4;ell(x+Math.cos(a)*d,y-6+Math.sin(a)*d*.4-i*.5,6,3,S.leaf[i%3]);}}
 
 // ---------- player ----------
 const me={x:480,y:445,dir:1,step:0,face:'down'};
@@ -1189,8 +1188,7 @@ function draw(){
     [160,()=>house(250,160,S)],[108,()=>cachedTree(590,122,.9,S,2)],[392,()=>cachedTree(72,392,1.15,S,3)],[515,()=>cachedTree(95,525,1.1,S,4)],[285,()=>cachedTree(872,285,1.05,S,5)],
     [178,()=>shed(480,178,S)],[398,()=>clothesline(S)],
     [212,()=>table(182,212,S)],[230,()=>chair(132,230,S)],[478,()=>easel(762,478,S)],
-    [490,()=>glasshouse(210,478,S)],[484,()=>gardenLamp(312,484)],[505,()=>mailbox(590,505,S)],    [490,()=>{if(season==='autumn'){leafPile(420,420,S);leafPile(880,370,S);}}],
-    [290,()=>{if(snow())snowman(630,290);}],
+    [490,()=>glasshouse(210,478,S)],[484,()=>gardenLamp(312,484)],[505,()=>mailbox(590,505,S)],    [290,()=>{if(snow())snowman(630,290);}],
     [me.y,()=>player()],
   ].concat(PL,season==='autumn'?SP.map(p=>[p.y,()=>pumpkin(p.x,p.y,p.s,p)]):[],cats.map(c=>[c.y+1,()=>drawKitty(c)]),BE).sort((a,b)=>a[0]-b[0]);
   things.forEach(o=>o[1]());
