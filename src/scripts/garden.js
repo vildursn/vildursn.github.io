@@ -109,8 +109,8 @@ const STUBPOLY=STUBS.map(s=>smooth(s));
 const SEGS=[];[...Object.values(POLY),...STUBPOLY].forEach(pl=>{for(let i=0;i<pl.length-1;i++)SEGS.push([pl[i][0],pl[i][1],pl[i+1][0],pl[i+1][1]]);});
 function dPath(x,y){let m=1e9;for(const[a,b,c2,d]of SEGS){const dx=c2-a,dy=d-b,t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)));m=Math.min(m,Math.hypot(x-a-dx*t,y-b-dy*t));}return m;}
 const CLEAR=[[250,185,100],[182,215,62],[132,232,52],[210,470,125],[345,455,60],[765,472,92],[768,372,118],[590,495,45],[480,175,125],[480,350,55],[630,290,48],[428,528,32],[534,530,32]];
-const MELT=[];
-function free(x,y,pad=0){if(x<72||x>888||y<128||y>548)return false;if(dPath(x,y)<30+pad)return false;if(season==='spring')for(const[a,b,r]of MELT)if(Math.hypot((x-a)*.8,(y-b)*1.3)<r+pad)return false;for(const[a,b,r]of CLEAR)if(Math.hypot(x-a,y-b)<r+pad)return false;return true;}
+const MELT=[],LPILE=[];
+function free(x,y,pad=0){if(x<72||x>888||y<128||y>548)return false;if(dPath(x,y)<30+pad)return false;if(season==='spring')for(const[a,b,r]of MELT)if(Math.hypot((x-a)*.8,(y-b)*1.3)<r+pad)return false;if(season==='autumn')for(const o of LPILE)if(o.s===0&&Math.hypot((x-o.x)*.8,(y-o.y)*1.3)<o.rx+pad)return false;for(const[a,b,r]of CLEAR)if(Math.hypot(x-a,y-b)<r+pad)return false;return true;}
 
 // ---------- grain ----------
 const grain=(()=>{const n=document.createElement('canvas');n.width=n.height=256;const x=n.getContext('2d'),d=x.createImageData(256,256);for(let i=0;i<d.data.length;i+=4){const v=Math.random()*255;d.data[i]=d.data[i+1]=d.data[i+2]=v;d.data[i+3]=255;}x.putImageData(d,0,0);return n;})();
@@ -162,6 +162,7 @@ function buildGround(S){
   fence(S,true);
   if(season==='winter')winterGround(S);
   if(season==='spring')springMelt(S);
+  if(season==='autumn')leafBake(S);
   const o=oc;g=mainCtx;return o;
 }
 
@@ -1182,6 +1183,7 @@ function draw(){
   if(built!==season){populate(S);built=season;}
   g.drawImage(cache[season],0,0,W,H);
   if(season==='spring')meltOverlay(S);
+  if(season==='autumn')leafOverlay(S);
   ixTick(NOW);
   const things=[
     [160,()=>house(250,160,S)],[108,()=>cachedTree(590,122,.9,S,2)],[392,()=>cachedTree(72,392,1.15,S,3)],[515,()=>cachedTree(95,525,1.1,S,4)],[285,()=>cachedTree(872,285,1.05,S,5)],
@@ -1662,6 +1664,45 @@ function meltOverlay(S){
     const u=(NOW-P.t0)/MELT_MS();
     if(u>=1){P.s=2;const og=g,cx=cache.spring&&cache.spring.getContext('2d');if(cx){g=cx;drawPatch(P,S,1);g=og;}drawPatch(P,S,1);continue;}
     drawPatch(P,S,Math.max(0,u));ixBusy(100);}
+}
+// Autumn leaf piles mirror the spring patches: baked into the cached ground, cleared on click (L.s: 0 pile, 1 scattering, 2 cleared).
+let autumnBase=null;
+function genLeaves(S){
+  const r=rng(57);let n=0;LPILE.length=0;
+  while(LPILE.length<6&&n++<1500){const rx=24+r()*12,ry=rx*.6,x=140+r()*680,y=190+r()*310;
+    if(!free(x,y,rx*.9)||LPILE.some(o=>Math.hypot(o.x-x,(o.y-y)*1.5)<rx*3.2))continue;
+    const L={x,y,rx,ry,s:0,t0:0,lv:[],box:[x-rx-40,y-ry-50,x+rx+40,y+ry+50]};
+    for(let j=0;j<34;j++){const a=r()*6.28,d=Math.sqrt(r());L.lv.push({dx:Math.cos(a)*d*rx,dy:Math.sin(a)*d*ry-d*3,w:4.2+r()*2.6,h:2.2+r()*1.2,rot:r()*6.28,col:S.leaf[j%3],ox:Math.cos(a),oy:Math.sin(a)});}
+    ixAdd({id:'leaf'+LPILE.length,tier:1,group:'leaf',el:true,r:[x-rx-4,y-ry-10,x+rx+4,y+ry+6],spark:[x,y-ry-10],enabled:()=>season==='autumn'&&L.s===0,onClick:()=>leafClear(L)});
+    LPILE.push(L);}
+}
+function drawPile(L,S,t){
+  const k=smoothStep(t);
+  if(k<.99){g.globalAlpha=.4*(1-k);g.fillStyle=dk(S.grass,.4);g.beginPath();g.ellipse(L.x,L.y+3,L.rx+5,L.ry+4,0,0,7);g.fill();g.globalAlpha=1-k;}
+  for(const q of L.lv){ell(L.x+q.dx*(1+1.8*k)+q.ox*k*18,L.y+q.dy*(1+1.8*k)-Math.sin(k*Math.PI)*16,q.w,q.h,q.col,false,q.rot+k*3);}
+  g.globalAlpha=1;
+}
+function leafBake(S){
+  if(!LPILE.length)genLeaves(S);
+  const b=document.createElement('canvas');b.width=g.canvas.width;b.height=g.canvas.height;b.getContext('2d').drawImage(g.canvas,0,0);autumnBase=b;
+  for(const L of LPILE)if(L.s===0)drawPile(L,S,0);
+}
+function leafClear(L){
+  const S=SEASONS.autumn;L.s=1;L.t0=NOW;
+  const cv=cache.autumn;
+  if(cv&&autumnBase){const cx=cv.getContext('2d'),bx=L.box,k=KRES,og=g;
+    cx.save();cx.setTransform(1,0,0,1,0,0);cx.beginPath();cx.rect(bx[0]*k,bx[1]*k,(bx[2]-bx[0])*k,(bx[3]-bx[1])*k);cx.clip();cx.drawImage(autumnBase,0,0);cx.restore();
+    g=cx;cx.save();cx.beginPath();cx.rect(bx[0],bx[1],bx[2]-bx[0],bx[3]-bx[1]);cx.clip();
+    for(const Q of LPILE)if(Q.s===0&&Q.box[0]<bx[2]&&Q.box[2]>bx[0]&&Q.box[1]<bx[3]&&Q.box[3]>bx[1])drawPile(Q,S,0);
+    cx.restore();g=og;}
+  ixBusy(MELT_MS()+200);
+  for(let i=0,n=fxN(8);i<n;i++)fxSpawn('leaf',L.x+(Math.random()-.5)*L.rx,L.y+(Math.random()-.5)*L.ry,(Math.random()-.5)*80,-40-Math.random()*40,2+Math.random(),{gv:55,gy:L.y+L.ry+4+Math.random()*10,sw:22,w:5,h:2.8,col:S.leaf[i%3],vr:(Math.random()-.5)*6,dl:Math.random()*.3});
+}
+function leafOverlay(S){
+  for(const L of LPILE){if(L.s!==1)continue;
+    const u=(NOW-L.t0)/MELT_MS();
+    if(u>=1){L.s=2;continue;}
+    drawPile(L,S,Math.max(0,u));ixBusy(100);}
 }
 if(import.meta.env?.DEV)window.__scn={PATCH,MELT,get cache(){return cache;}};
 
