@@ -438,6 +438,26 @@ function fence(S,back){
     for(const x of[450,510]){rr(x-8,B-70,16,76,5,'#b0804b',false);rr(x+2,B-68,6,72,3,dark,false);ell(x,B-70,9,5,'#c9975f');if(snow())snowTop(shRR(x-8,B-70,16,76,5),5);}
   }
 }
+// mountain bike leaning on the front fence right of the gate; origin is the front tyre's ground contact, facing left
+function bike(x,yb,S){
+  shadow(x+36,yb+1,56,6);
+  g.save();g.translate(x,yb);g.rotate(-.06);g.scale(1.55,1.55);
+  const fr='#4d535c',wheel=cx=>{g.beginPath();g.arc(cx,-15,14.5,0,7);g.strokeStyle='#202226';g.lineWidth=3.4;g.stroke();g.beginPath();g.arc(cx,-15,12,0,7);g.strokeStyle='#8f959d';g.lineWidth=.9;g.stroke();
+    for(let i=0;i<8;i++){const a=i*.785;line(cx,-15,cx+Math.cos(a)*12,-15+Math.sin(a)*12,'rgba(60,64,70,.55)',.6);}circ(cx,-15,2,'#2a2c30');};
+  wheel(0);wheel(46);
+  circ(0,-15,4.6,'#c3c9cf');circ(0,-15,2,'#7a8088');circ(46,-15,4.6,'#c3c9cf');circ(46,-15,2,'#7a8088');
+  line(0,-15,12,-29,'#23252a',2.6);
+  line(46,-15,28,-11,fr,2.2);line(46,-15,37,-27,fr,2);
+  line(12,-29,28,-11,fr,2.8);line(15,-24,26,-12.5,'#d9382f',1.6);
+  line(12,-29,37,-27,fr,2.8);line(28,-11,37,-28,fr,2.6);
+  line(37,-27,38.5,-34,'#23252a',1.8);rr(33,-37.5,11,2.8,1.4,'#1c1d20',false);
+  line(12,-29,11,-36,'#23252a',2);line(7,-37.5,14,-37.5,'#23252a',1.8);circ(6.5,-37.5,2,'#d9382f');
+  F(()=>{g.moveTo(17,-27.6);g.lineTo(33,-26.4);g.lineTo(30,-17.5);g.lineTo(23.4,-20);g.closePath();},'#f2c23e',true,1.2);
+  line(20,-25,31,-24.2,'rgba(120,80,0,.45)',.9);
+  circ(27,-12,3.2,'#2a2c30');line(27,-12,25,-5,'#2a2c30',1.6);rr(22.5,-5.2,5,1.6,.8,'#2a2c30',false);
+  if(snow())ell(38.5,-38.3,6,1.6,'#fff');
+  g.restore();
+}
 // ---------- the little yellow house at the top (only the lower part is visible) ----------
 function house(x,yb,S){
   const hw=105,top=-30;
@@ -1008,7 +1028,7 @@ function drawBees(){
 }
 // ---- critters: cats bolt from the avatar, creep closer when it stands still, then wander home; birds flutter off from cats and the avatar ----
 const OBS=[[72,392,85],[95,525,85],[872,285,70],[655,398,16],[880,398,16],[132,232,28]];
-const blocked=(x,y)=>(x>400&&x<560&&y<192)||(y<182&&x>145&&x<355)||Math.hypot((x-182)/36,(y-212)/18)<=1;
+const blocked=(x,y)=>(x>685&&x<795&&y>532)||(x>400&&x<560&&y<192)||(y<182&&x>145&&x<355)||Math.hypot((x-182)/36,(y-212)/18)<=1;
 function inLM(x,y){for(let i=0;i<LM.length;i++){const r=LM[i].r;if(x>r[0]-14&&x<r[2]+14&&y>r[1]-10&&y<r[3]+14)return true;}return false;}
 function catOK(x,y,lm){
   if(x<110||x>850||y<150||y>535||blocked(x,y))return false;
@@ -1195,6 +1215,7 @@ function draw(){
   fxDraw();
   // back fence peeking (only a hint, mostly hidden by foliage)
   fence(S,false);
+  bike(700,562,S);
   signpost(320,597,S);
   butterflies();drawBees();
   frameCached(S);finish(S);wx(S);daylight();landmarkFx();ixFx();
