@@ -1,3 +1,4 @@
+import{prefersReduced,openDlg as uiOpenDlg,wireDlg as uiWireDlg}from './ui-kit.js';
 const c=document.getElementById('c');let g=c.getContext('2d');const mainCtx=g;
 const W=960,H=600;
 // small screens: the scene is shown zoomed and followed by a camera, so render it at a higher resolution
@@ -1173,7 +1174,7 @@ function finish(S){
 }
 
 // ---------- main ----------
-const keys={};addEventListener('keydown',e=>{if(modalOpen)return;if(e.key==='Enter'||e.key===' '){const l=nearest(60),it=l?null:nearestIx(60);if((l||it)&&!e.repeat){e.preventDefault();if(l)activate(l);else it.onClick();}return;}if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow'))e.preventDefault();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
+const keys={};addEventListener('keydown',e=>{if(modalOpen||e.target.closest?.('#garden-actions'))return;if(e.key==='Enter'||e.key===' '){const l=nearest(60),it=l?null:nearestIx(60);if((l||it)&&!e.repeat){e.preventDefault();if(l)activate(l);else it.onClick();}return;}if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable]'))return;keys[e.key.toLowerCase()]=true;if(e.key.startsWith('Arrow'))e.preventDefault();});addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);addEventListener('blur',()=>{for(const k in keys)keys[k]=false;});
 let built='';
 function draw(){
   const S=SEASONS[season];
@@ -1252,7 +1253,7 @@ const QS=Object.hasOwn(SEASONS,Q.get('season'))?Q.get('season'):null;
 const QW=['none','sun','rain','snow','petals','fog'].includes(Q.get('weather'))?Q.get('weather'):null;
 const QT=/^([01]\d|2[0-3]):([0-5]\d)$/.exec(Q.get('time')||'');
 const QD=(()=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(Q.get('date')||'');if(!m)return null;const[y,mo,d]=m.slice(1).map(Number),t=new Date(Date.UTC(y,mo-1,d));return t.getUTCMonth()===mo-1&&t.getUTCDate()===d?[y,mo,d]:null;})();
-const REDUCED=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const REDUCED=prefersReduced;
 const osloOffset=(y,mo,d)=>+new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hourCycle:'h23',hour:'2-digit'}).format(Date.UTC(y,mo-1,d,12))-12;
 let liveWeather={code:0,cloud:0,precip:0,snowfall:0,wind:0};
 function updateLight(){
@@ -1878,15 +1879,8 @@ if(Q.get('demo')==='1'){ // preview only: fake entries so the empty data can be 
     {bg:'radial-gradient(ellipse at 50% 100%,#e8586f,transparent 60%),linear-gradient(#f9d9a8,#f2a7a0)',caption:'Sunset study'},
     {bg:'radial-gradient(circle at 60% 35%,#b79af0,transparent 50%),radial-gradient(circle at 30% 70%,#f58aa8,transparent 50%),#fbf3dc',caption:'Lavender'}];
 }
-const openDlg=d=>{for(const k in keys)keys[k]=false;modalOpen=true;d.showModal();};
-function wireDlg(d,prev,next,outside){
-  d.addEventListener('close',()=>{modalOpen=false;});
-  d.addEventListener('click',e=>{if(e.target===d||(outside&&e.target.matches(outside)))d.close();});
-  d.querySelector('.x').addEventListener('click',()=>d.close());
-  d.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){e.preventDefault();prev();}if(e.key==='ArrowRight'){e.preventDefault();next();}});
-  let x0=null;d.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;},{passive:true});
-  d.addEventListener('touchend',e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0;x0=null;if(Math.abs(dx)>40)(dx<0?next:prev)();},{passive:true});
-}
+const openDlg=d=>uiOpenDlg(d,()=>{for(const k in keys)keys[k]=false;modalOpen=true;});
+const wireDlg=(d,prev,next,outside)=>uiWireDlg(d,prev,next,outside,()=>{modalOpen=false;});
 const mkEl=(t,cls,txt)=>{const e=document.createElement(t);if(cls)e.className=cls;if(txt)e.textContent=txt;return e;};
 // postcards: a pile of cards; the top card flips, next/prev cycle the pile
 const pcD=document.getElementById('postcards'),pile=pcD.querySelector('.pile'),pcNav=pcD.querySelector('.pcnav'),pcCount=pcD.querySelector('.count');
@@ -1938,14 +1932,14 @@ function makeBook(d,renderPage){
 const nbD=document.getElementById('notebook');
 const notebook=makeBook(nbD,(box,n)=>{if(!n)return;
   if(n.title)box.append(mkEl('h3','',n.title));if(n.date)box.append(mkEl('small','',n.date));if(n.text)box.append(mkEl('p','',n.text));
-  if(n.image){const im=mkEl('img','snap');im.src=n.image;im.alt='';box.append(im);}});
+  if(n.image){const im=mkEl('img','snap');im.loading='lazy';im.decoding='async';im.src=n.image;im.alt='';box.append(im);}});
 wireDlg(nbD,()=>notebook.turn(-1),()=>notebook.turn(1));
 function openNotebook(){notebook.load(DATA.notes,'Nothing written yet…');openDlg(nbD);}
 // photobooks: ceramics, watercolours, moments
 const pbD=document.getElementById('photobook'),pbCover=pbD.querySelector('.cover'),pbBook=pbD.querySelector('.book'),pbNav=pbD.querySelector('.nbnav');
 const photobook=makeBook(pbD,(box,it,i)=>{if(!it)return;
   const pr=mkEl('div','print');
-  if(it.src){const im=mkEl('img','photo');im.src=it.src;im.alt=it.alt||'';pr.append(im);}else{const ph=mkEl('div','photo');ph.style.background=it.bg||'';pr.append(ph);}
+  if(it.src){const im=mkEl('img','photo');im.loading='lazy';im.decoding='async';if(it.w&&it.h){im.width=it.w;im.height=it.h;im.style.aspectRatio=it.w+' / '+it.h;}im.src=it.src;im.alt=it.alt||'';pr.append(im);}else{const ph=mkEl('div','photo');ph.style.background=it.bg||'';pr.append(ph);}
   box.append(pr);if(it.caption)box.append(mkEl('p','cap',it.caption));});
 const coverOpen=()=>{pbCover.hidden=true;pbBook.hidden=pbNav.hidden=false;};
 pbCover.addEventListener('click',coverOpen);
@@ -1962,6 +1956,12 @@ ppD.addEventListener('click',e=>{const b=e.target.closest('.copy');if(!b)return;
   const done=()=>{b.textContent=b.dataset.done;setTimeout(()=>{b.textContent=b.dataset.label;},1500);};
   navigator.clipboard.writeText(a.textContent).then(done,()=>{getSelection().selectAllChildren(a);done();});});
 function openGallery(id){if(id==='postcards')openPostcards();else if(id==='notes')openNotebook();else openPhotobook(id);}
+// keyboard and screen reader route to the same places the canvas offers
+const GX=document.getElementById('garden-actions'),GX_LABEL={notes:['Open the notebook','Åpne notatboken'],glass:['Open the ceramics','Åpne keramikken'],paint:['Open the watercolours','Åpne akvarellene'],mail:['Open the postcards','Åpne postkortene'],research:['Open research','Åpne forskning'],outreach:['Open outreach','Åpne formidling'],about:['Open about me','Åpne om meg'],contact:['Open contact','Åpne kontakt'],shed:['Open the shed','Åpne skuret']};
+const gxActions=[...LM.map(l=>[l.id,()=>activate(l)]),['shed',()=>IX.find(i=>i.id==='shed').onClick()]];
+const gxBtns=gxActions.map(([id,run])=>{const li=document.createElement('li'),b=mkEl('button');b.type='button';b.addEventListener('click',()=>{if(!modalOpen)run();});li.append(b);GX.append(li);return[id,b];});
+const gxLabel=()=>{const n=document.documentElement.lang==='no'?1:0;gxBtns.forEach(([id,b])=>{b.textContent=GX_LABEL[id][n];});};
+gxLabel();document.addEventListener('langchange',gxLabel);
 
 // ---------- small screens: the scene is zoomed and a camera follows the player ----------
 const view=c.parentElement;let camX=0,camY=0,vS=1,vW=0,vH=0,vLand=null;

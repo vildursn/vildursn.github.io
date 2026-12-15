@@ -14,8 +14,8 @@ import { galleryReady } from '../data/gallery';
 
 await galleryReady();
 
-const items = (list: { src: string; caption?: string; alt?: string }[], label: string) =>
-  list.map((a, i) => ({ src: a.src, alt: a.alt ?? a.caption ?? `${label} ${i + 1}`, caption: a.caption }));
+const items = (list: { display: string; thumb: string; width: number; height: number; caption?: string; alt?: string }[], label: string) =>
+  list.map((a, i) => ({ src: a.display, thumb: a.thumb, w: a.width, h: a.height, alt: a.alt ?? a.caption ?? `${label} ${i + 1}`, caption: a.caption }));
 
 const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const ext = (url: string, label: string) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(label)}</a>`;
@@ -106,6 +106,7 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     An illustrated garden with a yellow house, a shed, a glasshouse and winding paths, with the season, weather and light matching the current time in Tromsø.
   </canvas>
   </div>
+  <ul id="garden-actions" class="sr-only" aria-label="Places in the garden"></ul>
   <p class="qnote" hidden><span class="qm"></span> <button type="button">use full quality</button></p>
 
   <dialog id="postcards" aria-modal="true" aria-labelledby="pc-title">
@@ -250,6 +251,13 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     background: var(--surface);
     color: var(--text);
     overflow: auto;
+    overscroll-behavior: contain;
+  }
+
+  #postcards,
+  #notebook,
+  #photobook {
+    touch-action: pan-y;
   }
 
   dialog::backdrop {
@@ -685,6 +693,12 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
     max-height: 200px;
   }
 
+  .page :global(img.photo) {
+    width: auto;
+    height: auto;
+    background: #f1ebe0;
+  }
+
   .page :global(div.photo) {
     width: 240px;
     aspect-ratio: 4 / 3;
@@ -882,10 +896,20 @@ const books = [{ id: 'notebook', title: 'Notes' }, { id: 'photobook', title: 'Ph
   }
 
   @media (max-width: 700px), (max-height: 500px) and (orientation: landscape) {
+    dialog {
+      max-height: 100dvh;
+    }
+
     .x,
     .nav {
       min-width: 44px;
       height: 44px;
+    }
+
+    .qnote button {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
     }
 
     .sheet .text :global(.copy) {
