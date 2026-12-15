@@ -6,10 +6,10 @@ const IMG = /\.(jpe?g|png|webp|avif|gif)$/i;
 const TXT = /\.(txt|md)$/i;
 
 const images = import.meta.glob<ImageMetadata>(
-  '/src/gallery/*/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP,AVIF,GIF}',
+  '/src/gallery/**/*.{jpg,jpeg,png,webp,avif,gif,JPG,JPEG,PNG,WEBP,AVIF,GIF}',
   { eager: true, import: 'default' },
 );
-const texts = import.meta.glob<string>('/src/gallery/*/*.{txt,md,TXT,MD}', {
+const texts = import.meta.glob<string>('/src/gallery/**/*.{txt,md,TXT,MD}', {
   eager: true,
   query: '?raw',
   import: 'default',
@@ -94,6 +94,20 @@ export async function url(e: Entry, width = 1600): Promise<string> {
     warn(`${e.folder}/${e.file} could not be processed (${(err as Error).message}). Skipped.`);
     return '';
   }
+}
+
+export interface Sized {
+  src: string;
+  thumb: string;
+  display: string;
+  width: number;
+  height: number;
+}
+
+export async function sized(e: Entry): Promise<Sized | null> {
+  const [src, display, thumb] = await Promise.all([url(e), url(e, 1200), url(e, 480)]);
+  if (!src) return null;
+  return { src, display, thumb, width: e.meta.width, height: e.meta.height };
 }
 
 const ORDER = /^(\d{4}-\d{2}-\d{2}|\d{1,4})(?=[_\- ]|$)[_\- ]*/;
