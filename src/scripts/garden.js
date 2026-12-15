@@ -1523,7 +1523,7 @@ if(import.meta.env?.DEV)window.__ix={IX,FXP,snm,LT,PUMPS,ixAt,get NOW(){return N
 // ---------- trees: click shakes a tree (leaves fall), and about 1 in 3 times a squirrel peeks out ----------
 // A shaken tree is drawn live (not via its sprite) while it sways, then goes back to the cached sprite once the sway has died out.
 const TRS={};
-const sq={st:'off',k:-1,t0:0,born:0,dur:0,e:0,e0:0,mode:0,side:1,d:1,ox:0,oy:0,s:1,look:0,flick:0,hit:false};
+const sq={st:'off',k:-1,t0:0,born:0,dur:0,e:0,e0:0,mode:0,side:1,d:1,ox:0,oy:0,s:1,look:0,flick:0,hit:false,rot:0,home:-1,tx:0,ty:0,x0:0,y0:0};
 const easeBack=p=>{p=1-p;return 1-(p*p*p*2.2-p*p*1.2);};
 const AUTUMN_LEAF=['#d9442f','#f08a2e','#f2c23e','#c8452f'];
 function treeReg(k,x,y,s){
@@ -1543,7 +1543,7 @@ function treeShake(t,k){
     }else if(season==='spring')fxSpawn('petal',px,py,(Math.random()-.5)*26,0,4,{gv:26,gy,sw:20,w:4,h:2.8,col:'#f7b6cf',vr:(Math.random()-.5)*5,dl,fz:26});
     else fxSpawn('leaf',px,py,(Math.random()-.5)*26,0,4,{gv:30,gy,sw:20,w:6.5,h:3.4,col:col[i%col.length],vr:(Math.random()-.5)*5,dl,fz:26});
   }
-  if(sq.st==='off'&&Math.random()<1/3&&squirrelOK(t)){
+  if(sq.st==='off'&&(k===sq.home||Math.random()<1/3)&&squirrelOK(t)){
     sq.st='wait';sq.k=k;sq.t0=NOW+650;sq.e=0;sq.mode=Math.random()<.65?0:1;sq.side=Math.random()<.5?-1:1;sq.dur=4000+Math.random()*2000;
   }
 }
@@ -1567,8 +1567,13 @@ ixAdd({id:'squirrel',tier:1,bounds:()=>sq.hit?[sq.ox-11*sq.s,sq.oy-38*sq.s,sq.ox
     const t=TRS[sq.k],el=now-sq.t0;
     if(sq.st==='wait'){if(el<0)return;sq.st='in';sq.t0=now;sq.born=now;return;}
     ixBusy(150);
+    if(sq.st==='run'){const p=Math.min(1,el/sq.dur),b=REDUCED?0:Math.abs(Math.sin(el*.022))*4;
+      sq.ox=sq.x0+(sq.tx-sq.x0)*p;sq.oy=sq.y0+(sq.ty-sq.y0)*p-b;sq.look=1;sq.flick=Math.sin(el*.03)*1.6;sq.rot=sq.d*.2;sq.s=t.s*.95;
+      if(p>=1){sq.st='climb';sq.t0=now;}return;}
+    if(sq.st==='climb'){const p=Math.min(1,el/520);sq.ox=t.x+sq.side*11*t.s;sq.oy=sq.ty-p*86*t.s;sq.rot=-sq.d*1.3;sq.flick=Math.sin(el*.03)*1.2;
+      if(p>=1){sq.st='off';sq.hit=false;sq.e=0;sq.rot=0;sq.home=sq.k;}return;}
     if(sq.st==='in'){const p=Math.min(1,el/420);sq.e=easeBack(p);if(p>=1){sq.st='look';sq.t0=now;}}
-    else if(sq.st==='look'){sq.e=1;if(el>=sq.dur){sq.st='out';sq.t0=now;sq.e0=1;}}
+    else if(sq.st==='look'){sq.e=1;if(sq.mode===0&&el>900&&Math.hypot(me.x-sq.ox,me.y-sq.oy)<60&&squirrelRun())return;if(el>=sq.dur){sq.st='out';sq.t0=now;sq.e0=1;}}
     else{const p=Math.min(1,el/330);sq.e=sq.e0*(1-p*p);if(p>=1){sq.st='off';sq.hit=false;sq.e=0;return;}}
     const lt=now-sq.born,w=REDUCED?.0012:.0019,ph=(lt%1700)/1700;
     sq.look=Math.max(-1,Math.min(1,Math.sin(lt*w)*1.5));
@@ -1582,12 +1587,25 @@ ixAdd({id:'squirrel',tier:1,bounds:()=>sq.hit?[sq.ox-11*sq.s,sq.oy-38*sq.s,sq.ox
   onClick(){
     const t=TRS[sq.k];if(!t)return;
     fxSpawn('acorn',sq.ox+sq.d*6,sq.oy-14*sq.s,sq.d*(28+Math.random()*14),-70,6,{gv:420,gy:t.y+6+Math.random()*10,bn:2});
+    if(sq.mode===0&&sq.st==='look'&&squirrelRun())return;
     sq.st='out';sq.t0=NOW;sq.e0=Math.min(1,sq.e);sq.hit=false;ixBusy(1000);
   }});
+function squirrelRun(){
+  const cand=Object.keys(TRS).filter(i=>+i!==sq.k).sort((a,b)=>Math.hypot(TRS[a].x-sq.ox,TRS[a].y-sq.oy)-Math.hypot(TRS[b].x-sq.ox,TRS[b].y-sq.oy));
+  for(const i of cand){
+    const t=TRS[i],dx=t.x-sq.ox,side=dx>0?-1:1,tx=t.x+side*19*t.s,ty=t.y-8*t.s,n=Math.ceil(Math.hypot(tx-sq.ox,ty-sq.oy)/10);
+    let ok=true;for(let j=0;j<=n&&ok;j++)if(blocked(sq.ox+(tx-sq.ox)*j/n,sq.oy+(ty-sq.oy)*j/n))ok=false;
+    if(!ok)continue;
+    sq.d=tx>=sq.ox?1:-1;sq.k=+i;sq.side=side;sq.hit=false;sq.e=1;sq.mode=2;sq.t0=NOW;sq.x0=sq.ox;sq.y0=sq.oy;sq.tx=tx;sq.ty=ty;sq.dur=Math.hypot(tx-sq.ox,ty-sq.oy)/190*1000;
+    if(REDUCED){sq.mode=0;sq.st='wait';sq.t0=NOW+300;sq.e=0;sq.dur=4000;sq.home=sq.k;}else sq.st='run';
+    ixBusy(1000);return true;}
+  return false;
+}
 function squirrelBehind(k,x,y){
   if(sq.k!==k||sq.st==='off'||sq.st==='wait'||sq.e<.02)return;
   g.save();
   if(sq.mode===0){g.beginPath();if(sq.d>0)g.rect(x,y-220,120,300);else g.rect(x-120,y-220,120,300);g.clip();}
+  if(sq.rot){g.translate(sq.ox,sq.oy);g.rotate(sq.rot);g.translate(-sq.ox,-sq.oy);}
   drawSquirrel(sq.ox,sq.oy,sq.d,sq.s,sq.look,sq.flick);
   g.restore();
 }
