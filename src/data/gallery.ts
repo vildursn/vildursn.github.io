@@ -96,6 +96,20 @@ export async function url(e: Entry, width = 1600): Promise<string> {
   }
 }
 
+export interface Sized {
+  src: string;
+  thumb: string;
+  display: string;
+  width: number;
+  height: number;
+}
+
+export async function sized(e: Entry): Promise<Sized | null> {
+  const [src, display, thumb] = await Promise.all([url(e), url(e, 1200), url(e, 480)]);
+  if (!src) return null;
+  return { src, display, thumb, width: e.meta.width, height: e.meta.height };
+}
+
 const ORDER = /^(\d{4}-\d{2}-\d{2}|\d{1,4})(?=[_\- ]|$)[_\- ]*/;
 const CAMERA = /^(IMG|DSC|DSCF|PXL|MVIMG|PHOTO|IMAGE|BILDE)[_\- ]?[\d_\-]*$/i;
 
