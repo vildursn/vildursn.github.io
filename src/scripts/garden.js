@@ -482,14 +482,28 @@ function house(x,yb,S){
     if(snow())snowTop(shRR(wx-27,wy+52,54,6,2),3);
   };
   win(x-68,yb-100);win(x+68,yb-100);
-  {const wx=x+68,wy=yb-100;rr(wx-16,wy+36,32,3,1,'#b3824f',false);g.globalAlpha=.18+.3*light.dark;circ(wx,wy+28,13,'#b5e08a');g.globalAlpha=1;
-    rr(wx-8.5,wy+22,17,14,2,'#d9cfb4',false);rr(wx-6.8,wy+23.7,13.6,9.8,1,'#2c4a2e',false);rr(wx-5.5,wy+25.5,2.4,2.4,.4,'#9bd17a',false);rr(wx-2,wy+25.5,2.4,2.4,.4,'#9bd17a',false);rr(wx-2,wy+29,7,2,.4,'#9bd17a',false);rr(wx-3,wy+36,6,1.4,.4,'#c3b898',false);}
   // arched door with awning
   rr(x-26,yb-84,52,84,[26,26,2,2],'#fff7e6',false);
+  const open=hd.p>.003;
+  if(open){
+    g.save();g.beginPath();g.roundRect(x-21,yb-79,42,79,[21,21,2,2]);g.clip();
+    const wl=g.createLinearGradient(0,yb-79,0,yb);wl.addColorStop(0,'#f6dfa8');wl.addColorStop(1,'#e2b86e');g.fillStyle=wl;g.fillRect(x-21,yb-79,42,79);
+    rr(x-21,yb-12,42,12,0,'#8a6244',false);line(x-21,yb-12,x+21,yb-12,'rgba(60,35,15,.35)',1.5);
+    rr(x-14,yb-70,14,18,1,'#a9dce6',false);line(x-7,yb-70,x-7,yb-52,'#fff7e6',1.5);
+    rr(x-1,yb-26,26,3,1,'#b3824f',false);line(x+2,yb-23,x+2,yb-12,'#8a6244',2);line(x+21,yb-23,x+21,yb-12,'#8a6244',2);
+    g.globalAlpha=.15+.3*light.dark;circ(x+10,yb-34,16,'#b5e08a');g.globalAlpha=1;
+    rr(x+2,yb-42,16,16,2,'#d9cfb4',false);rr(x+3.8,yb-40.2,12.4,11,1,'#2c4a2e',false);rr(x+5,yb-38.5,2.6,2.6,.4,'#9bd17a',false);rr(x+9,yb-38.5,2.6,2.6,.4,'#9bd17a',false);rr(x+9,yb-34,6,2,.4,'#9bd17a',false);rr(x+5,yb-26,8,1.4,.4,'#c3b898',false);
+    const a=smoothStep(hd.p)*1.4,w=42*Math.cos(a),sh=7*Math.sin(a),xh=x-21;
+    F(()=>{g.moveTo(xh,yb-79);g.lineTo(xh+w,yb-79+sh);g.lineTo(xh+w,yb-sh);g.lineTo(xh,yb);g.closePath();},mix('#d9573f','#3a1a10',.4*Math.sin(a)),false);
+    line(xh+w,yb-79+sh,xh+w,yb-sh,'rgba(70,20,10,.6)',1.5);
+    g.restore();
+    g.globalAlpha=smoothStep(hd.p)*(.18+.4*light.dark);ell(x,yb+6,40,9,'#ffd98a');g.globalAlpha=1;
+  }else{
   rr(x-21,yb-79,42,79,[21,21,2,2],'#d9573f',false);for(let i=-1;i<=1;i++)line(x+i*10,yb-60,x+i*10,yb-2,'rgba(90,25,15,.25)',1.5);
   rr(x-21,yb-79,12,79,[12,2,2,2],'rgba(255,255,255,.12)',false);
   circ(x,yb-58,8,'#a9dce6');circ(x,yb-58,8,null);g.strokeStyle='#fff7e6';g.lineWidth=2.5;g.beginPath();g.arc(x,yb-58,8,0,7);g.stroke();
   circ(x+12,yb-34,2.6,'#f2cc5a');
+  }
   F(()=>{g.moveTo(x-34,yb-88);g.lineTo(x+34,yb-88);g.lineTo(x+42,yb-106);g.lineTo(x-42,yb-106);g.closePath();},'#8a4a38',false);for(let i=-3;i<=3;i++)line(x+i*11,yb-88,x+i*13,yb-106,'rgba(60,20,15,.3)',2);rr(x-34,yb-90,68,4,2,'#6d3628',false);
   if(snow())snowTop((dx,dy)=>{g.moveTo(x-34+dx,yb-88+dy);g.lineTo(x+34+dx,yb-88+dy);g.lineTo(x+42+dx,yb-106+dy);g.lineTo(x-42+dx,yb-106+dy);g.closePath();},7);
   // doorstep
@@ -1771,7 +1785,7 @@ ixAdd({id:'clothesline',tier:2,r:[650,318,886,392],spark:[768,316],
 if(import.meta.env?.DEV)window.__cl=cl;
 
 // shed: click opens/closes the double door (eased, in memory); the cosy interior is drawn live only while open
-const shd={want:0,p:0};
+const shd={want:0,p:0},hd={want:0,p:0};
 function shedClosedDoor(x,wt,yb){
   rr(x-23,wt+19,23,61,2,'#e0963c',false);rr(x,wt+19,23,61,2,'#e8a43c',false);
   [[x-23],[x]].forEach(([dx])=>{line(dx+2,wt+23,dx+21,wt+76,'rgba(110,60,10,.45)',2.2);line(dx+21,wt+23,dx+2,wt+76,'rgba(110,60,10,.45)',2.2);});
@@ -1847,7 +1861,8 @@ ixAdd({id:'shed',tier:2,r:[418,98,542,182],spark:[480,90],
     g.globalAlpha=.3*a;g.drawImage(warmSprite,480-40,186-9,80,18);
     g.globalAlpha=a;circ(476,129,1.8,'#fff3c4');g.globalAlpha=1;},
   onClick(){shd.want=shd.want?0:1;ixBusy(800);}});
-ixAdd({id:'house-pc',tier:1,r:[304,80,332,100],spark:[318,78],onClick:()=>openPc()});
+ixAdd({id:'house-door',tier:2,r:[229,81,271,160],spark:[250,78],update(now,dt){const d=hd.want-hd.p;if(!d)return;if(REDUCED)hd.p=hd.want;else hd.p+=Math.sign(d)*Math.min(Math.abs(d),dt/.6);ixBusy(100);},onClick(){hd.want=hd.want?0:1;ixBusy(800);}});
+ixAdd({id:'house-pc',tier:1,r:[250,116,270,136],spark:[260,114],enabled:()=>hd.p>.97,onClick:()=>openPc()});
 for(let i=0;i<6;i++)ixAdd({id:'hobby'+i,tier:1,bounds:()=>HBR[i]||null,onClick:()=>openHobby(i)});
 if(import.meta.env?.DEV)window.__shd=shd;
 // ---------- pollinators: click a flower and nearby bees (summer) or butterflies (spring) fly over for a visit ----------
@@ -2071,8 +2086,8 @@ wireDlg(pcDlg,()=>{},()=>{});
 pcDlg.addEventListener('close',()=>{if(snakeGame){snakeGame.destroy();snakeGame=null;}});
 pcDlg.querySelectorAll('.dpad button').forEach(b=>b.addEventListener('pointerdown',e=>{e.preventDefault();if(snakeGame)snakeGame.steer(b.dataset.d);}));
 // keyboard and screen reader route to the same places the canvas offers
-const GX=document.getElementById('garden-actions'),GX_LABEL={notes:['Open the notebook','Åpne notatboken'],glass:['Open the ceramics','Åpne keramikken'],paint:['Open the watercolours','Åpne akvarellene'],mail:['Open the postcards','Åpne postkortene'],research:['Open research','Åpne forskning'],outreach:['Open outreach','Åpne formidling'],about:['Open about me','Åpne om meg'],contact:['Open contact','Åpne kontakt'],shed:['Open the shed','Åpne skuret'],hobby:['View the hobby photos','Se hobbybildene'],pc:['Play Snake on the PC in the house','Play Snake on the PC in the house']};
-const gxActions=[...LM.map(l=>[l.id,()=>activate(l)]),['shed',()=>IX.find(i=>i.id==='shed').onClick()],['hobby',()=>openHobby(0)],['pc',openPc]];
+const GX=document.getElementById('garden-actions'),GX_LABEL={notes:['Open the notebook','Åpne notatboken'],glass:['Open the ceramics','Åpne keramikken'],paint:['Open the watercolours','Åpne akvarellene'],mail:['Open the postcards','Åpne postkortene'],research:['Open research','Åpne forskning'],outreach:['Open outreach','Åpne formidling'],about:['Open about me','Åpne om meg'],contact:['Open contact','Åpne kontakt'],shed:['Open the shed','Åpne skuret'],hobby:['View the hobby photos','Se hobbybildene'],pc:['Play Snake on the PC in the house','Play Snake on the PC in the house'],door:['Open or close the house door','Open or close the house door']};
+const gxActions=[...LM.map(l=>[l.id,()=>activate(l)]),['shed',()=>IX.find(i=>i.id==='shed').onClick()],['hobby',()=>openHobby(0)],['door',()=>{hd.want=hd.want?0:1;ixBusy(800);}],['pc',()=>{hd.want=1;ixBusy(800);openPc();}]];
 const gxBtns=gxActions.map(([id,run])=>{const li=document.createElement('li'),b=mkEl('button');b.type='button';b.addEventListener('click',()=>{if(!modalOpen)run();});li.append(b);GX.append(li);return[id,b];});
 const gxLabel=()=>{const n=document.documentElement.lang==='no'?1:0;gxBtns.forEach(([id,b])=>{b.textContent=GX_LABEL[id][n];});};
 gxLabel();document.addEventListener('langchange',gxLabel);
